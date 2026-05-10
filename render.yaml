@@ -1,0 +1,28 @@
+# Render Blueprint: 1クリックでアプリ + PostgreSQL DB をまとめて作成する設定ファイル
+# https://render.com/docs/blueprint-spec
+databases:
+  - name: jlpt-n3-db
+    plan: free
+    databaseName: jlpt_n3
+    user: jlpt_n3_user
+
+services:
+  - type: web
+    name: jlpt-n3-app
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SECRET_KEY
+        generateValue: true   # Render が安全なランダム値を自動生成
+      - key: DATABASE_URL
+        fromDatabase:
+          name: jlpt-n3-db
+          property: connectionString
+      - key: OPENAI_API_KEY
+        sync: false           # 値はダッシュボードで手動入力
+      - key: RENDER
+        value: "true"

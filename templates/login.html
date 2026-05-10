@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}ログイン{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-3">
+  <div class="col-sm-10 col-md-6 col-lg-4">
+
+    <div class="text-center mb-4">
+      <div class="app-icon mx-auto mb-3">
+        <i class="fas fa-car-side fa-3x text-primary"></i>
+      </div>
+      <h1 class="h3 fw-bold">ドライバー日本語学習</h1>
+      <p class="text-muted small">Belajar Bahasa Jepang untuk Pengemudi</p>
+    </div>
+
+    <div class="card shadow border-0">
+      <div class="card-body p-4">
+        <h2 class="h5 mb-4">ログイン / Masuk</h2>
+
+        {% if error %}
+        <div class="alert alert-danger py-2 small">
+          <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+        </div>
+        {% endif %}
+
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">ユーザー名</label>
+            <input type="text" name="username" class="form-control form-control-lg"
+                   placeholder="Username" required autofocus>
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">パスワード</label>
+            <input type="password" name="password" class="form-control form-control-lg"
+                   placeholder="Password" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg w-100">
+            <i class="fas fa-sign-in-alt me-2"></i>ログイン
+          </button>
+        </form>
+
+        <hr class="my-3">
+        <p class="text-center small mb-0">
+          アカウントをお持ちでない方は
+          <a href="/register" class="fw-semibold">新規登録</a>
+        </p>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

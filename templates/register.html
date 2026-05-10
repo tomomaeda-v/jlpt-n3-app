@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}新規登録{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-3">
+  <div class="col-sm-10 col-md-6 col-lg-4">
+
+    <div class="text-center mb-4">
+      <i class="fas fa-user-plus fa-3x text-primary"></i>
+      <h1 class="h3 fw-bold mt-2">新規登録 / Daftar</h1>
+    </div>
+
+    <div class="card shadow border-0">
+      <div class="card-body p-4">
+
+        {% if error %}
+        <div class="alert alert-danger py-2 small">
+          <i class="fas fa-exclamation-circle me-1"></i>{{ error }}
+        </div>
+        {% endif %}
+
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">表示名 (Nama)</label>
+            <input type="text" name="display_name" class="form-control form-control-lg"
+                   placeholder="例: Budi Santoso" required autofocus>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">ユーザー名 (Username)</label>
+            <input type="text" name="username" class="form-control form-control-lg"
+                   placeholder="例: budi123" required>
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">パスワード (Password)</label>
+            <input type="password" name="password" class="form-control form-control-lg"
+                   placeholder="4文字以上 / Min 4 karakter" required minlength="4">
+          </div>
+          <button type="submit" class="btn btn-success btn-lg w-100">
+            <i class="fas fa-user-plus me-2"></i>登録する
+          </button>
+        </form>
+
+        <hr class="my-3">
+        <p class="text-center small mb-0">
+          すでにアカウントをお持ちの方は
+          <a href="/login" class="fw-semibold">ログイン</a>
+        </p>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

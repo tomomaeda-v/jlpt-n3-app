@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}ダッシュボード{% endblock %}
+
+{% block content %}
+<h2 class="fw-bold mb-1">
+  <i class="fas fa-home text-primary me-2"></i>ようこそ、{{ session.display_name }}さん！
+</h2>
+<p class="text-muted mb-4">Xin chào! Hãy cùng học từ vựng N3 hôm nay nhé.</p>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center stat-card">
+      <div class="card-body py-3">
+        <div class="stat-number text-primary">{{ accuracy }}%</div>
+        <div class="stat-label">正答率</div>
+        <div class="text-muted small">Tỷ lệ đúng</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center stat-card">
+      <div class="card-body py-3">
+        <div class="stat-number text-success">{{ correct }}</div>
+        <div class="stat-label">正解数</div>
+        <div class="text-muted small">Số câu đúng</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center stat-card">
+      <div class="card-body py-3">
+        <div class="stat-number text-info">{{ total }}</div>
+        <div class="stat-label">回答数</div>
+        <div class="text-muted small">Tổng số câu</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm text-center stat-card">
+      <div class="card-body py-3">
+        <div class="stat-number text-warning">{{ attempted_words }}/{{ total_words }}</div>
+        <div class="stat-label">学習単語</div>
+        <div class="text-muted small">Từ đã học</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <a href="/learn" class="card border-0 shadow-sm action-card text-decoration-none">
+      <div class="card-body d-flex align-items-center gap-3 p-4">
+        <div class="action-icon bg-primary-subtle text-primary">
+          <i class="fas fa-book-open fa-2x"></i>
+        </div>
+        <div>
+          <div class="fw-bold fs-5">単語学習</div>
+          <div class="text-muted small">Học từ vựng bằng thẻ ghi nhớ</div>
+        </div>
+        <i class="fas fa-chevron-right ms-auto text-muted"></i>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6">
+    <a href="/quiz" class="card border-0 shadow-sm action-card text-decoration-none">
+      <div class="card-body d-flex align-items-center gap-3 p-4">
+        <div class="action-icon bg-success-subtle text-success">
+          <i class="fas fa-question-circle fa-2x"></i>
+        </div>
+        <div>
+          <div class="fw-bold fs-5">クイズ</div>
+          <div class="text-muted small">Kiểm tra từ vựng của bạn</div>
+        </div>
+        <i class="fas fa-chevron-right ms-auto text-muted"></i>
+      </div>
+    </a>
+  </div>
+</div>
+
+{% if weak_words %}
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-warning-subtle border-0">
+    <h5 class="mb-0">
+      <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+      苦手な単語 / Từ cần ôn lại
+    </h5>
+  </div>
+  <div class="card-body p-0">
+    <div class="list-group list-group-flush">
+      {% for item in weak_words %}
+      <div class="list-group-item px-4 py-3">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <span class="fs-5 fw-bold me-2">{{ item.word.japanese }}</span>
+            <span class="text-muted small">{{ item.word.reading }}</span>
+            <div class="text-muted small mt-1">{{ item.word.vietnamese }}</div>
+          </div>
+          <div class="text-end">
+            <span class="badge bg-success me-1">{{ item.correct }}⭕</span>
+            <span class="badge bg-danger">{{ item.wrong }}❌</span>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="text-center text-muted py-3">
+  {% if total == 0 %}
+  <i class="fas fa-play-circle fa-3x mb-3 d-block text-primary opacity-50"></i>
+  <p>まだクイズをしていません。<br><a href="/learn">単語学習</a>または<a href="/quiz">クイズ</a>を始めましょう！</p>
+  {% else %}
+  <i class="fas fa-trophy fa-3x mb-3 d-block text-warning opacity-75"></i>
+  <p>苦手な単語はありません。よくできました！/ Tuyệt vời!</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Local SQLite database (do NOT commit user data)
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Local uploads directory
+uploads/
+
+# Environment variables (NEVER commit API keys)
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

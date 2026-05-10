@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+{% block title %}クイズ{% endblock %}
+
+{% block content %}
+
+<div id="quiz-setup">
+  <h2 class="fw-bold mb-1">
+    <i class="fas fa-question-circle text-success me-2"></i>クイズ
+  </h2>
+  <p class="text-muted mb-4">カテゴリを選んでクイズを始めましょう！ / Chọn danh mục và bắt đầu!</p>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+      <h5 class="fw-bold mb-3">カテゴリを選んでください</h5>
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        <button class="btn btn-primary cat-btn active" data-cat="all" onclick="selectCat(this,'all')">
+          すべて
+        </button>
+        {% for cat in categories %}
+        <button class="btn btn-outline-secondary cat-btn" data-cat="{{ cat }}"
+                onclick="selectCat(this,'{{ cat }}')">
+          {{ cat }}
+        </button>
+        {% endfor %}
+      </div>
+
+      <h5 class="fw-bold mb-3">問題数を選んでください</h5>
+      <div class="d-flex flex-wrap gap-2 mb-4">
+        <button class="btn btn-outline-secondary num-btn active" data-num="10" onclick="selectNum(this,10)">10問</button>
+        <button class="btn btn-outline-secondary num-btn" data-num="20" onclick="selectNum(this,20)">20問</button>
+        <button class="btn btn-outline-secondary num-btn" data-num="0"  onclick="selectNum(this,0)">全部</button>
+      </div>
+
+      <button class="btn btn-success btn-lg w-100" onclick="startQuiz()">
+        <i class="fas fa-play me-2"></i>クイズを始める / Bắt đầu kiểm tra
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="quiz-area" class="d-none">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <span class="fw-semibold" id="q-counter">1 / 10</span>
+    <span class="badge bg-success fs-6" id="q-score">0点</span>
+  </div>
+  <div class="progress mb-4" style="height:8px">
+    <div class="progress-bar bg-success" id="q-progress" style="width:0%"></div>
+  </div>
+
+  <div class="card border-0 shadow mb-4">
+    <div class="card-body p-4 text-center">
+      <div class="text-muted small mb-2" id="q-category"></div>
+      <div class="question-reading mb-1" id="q-reading"></div>
+      <div class="question-japanese" id="q-japanese"></div>
+      <div class="text-muted small mt-2">この単語のベトナム語は？ / Nghĩa tiếng Việt của từ này?</div>
+    </div>
+  </div>
+
+  <div class="row g-3" id="choices-area"></div>
+
+  <div id="feedback-area" class="d-none text-center mt-4">
+    <div id="feedback-msg" class="fs-4 fw-bold mb-2"></div>
+    <div class="text-muted" id="feedback-answer"></div>
+    <button class="btn btn-primary mt-3" onclick="nextQuestion()">
+      次へ <i class="fas fa-arrow-right ms-1"></i>
+    </button>
+  </div>
+</div>
+
+<div id="results-area" class="d-none text-center">
+  <div class="result-icon mb-3" id="result-icon"></div>
+  <h2 class="fw-bold" id="result-title"></h2>
+  <div class="display-4 fw-bold my-3" id="result-score"></div>
+  <p class="text-muted mb-4" id="result-subtitle"></p>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <h5 class="fw-bold mb-3">結果詳細 / Chi tiết kết quả</h5>
+      <div id="result-details"></div>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap justify-content-center gap-3">
+    <button class="btn btn-primary btn-lg" onclick="location.reload()">
+      <i class="fas fa-redo me-2"></i>もう一度
+    </button>
+    <a href="/dashboard" class="btn btn-outline-secondary btn-lg">
+      <i class="fas fa-home me-2"></i>ホームへ
+    </a>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ALL_WORDS  = {{ all_words_json | safe }};
+let quizWords    = {{ words_json | safe }};
+let selectedCat  = 'all';
+let numQuestions = 10;
+
+let questions = [];
+let current   = 0;
+let score     = 0;
+let results   = [];
+let answered  = false;
+
+function selectCat(btn, cat) {
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    b.classList.remove('active','btn-primary');
+    b.classList.add('btn-outline-secondary');
+  });
+  btn.classList.remove('btn-outline-secondary');
+  btn.classList.add('active','btn-primary');
+  selectedCat = cat;
+  quizWords = (cat === 'all') ? ALL_WORDS : ALL_WORDS.filter(w => w.category === cat);
+}
+
+function selectNum(btn, num) {
+  document.querySelectorAll('.num-btn').forEach(b => {
+    b.classList.remove('active','btn-secondary');
+    b.classList.add('btn-outline-secondary');
+  });
+  btn.classList.remove('btn-outline-secondary');
+  btn.classList.add('active','btn-secondary');
+  numQuestions = num;
+}
+
+function startQuiz() {
+  if (quizWords.length < 4) {
+    alert('このカテゴリには単語が少なすぎます。別のカテゴリを選んでください。');
+    return;
+  }
+  const pool  = [...quizWords].sort(() => Math.random() - 0.5);
+  const count = (numQuestions === 0 || numQuestions > pool.length) ? pool.length : numQuestions;
+  questions = pool.slice(0, count);
+  current = 0; score = 0; results = [];
+
+  document.getElementById('quiz-setup').classList.add('d-none');
+  document.getElementById('quiz-area').classList.remove('d-none');
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const w = questions[current];
+  document.getElementById('q-counter').textContent  = `${current + 1} / ${questions.length}`;
+  document.getElementById('q-score').textContent    = `${score}点`;
+  document.getElementById('q-progress').style.width = `${(current / questions.length) * 100}%`;
+  document.getElementById('q-category').textContent = w.category;
+  document.getElementById('q-reading').textContent  = w.reading;
+  document.getElementById('q-japanese').textContent = w.japanese;
+  document.getElementById('feedback-area').classList.add('d-none');
+
+  const wrong = ALL_WORDS.filter(v => v.id !== w.id).sort(() => Math.random() - 0.5).slice(0, 3);
+  const choices = [w, ...wrong].sort(() => Math.random() - 0.5);
+
+  const area = document.getElementById('choices-area');
+  area.innerHTML = '';
+  choices.forEach(c => {
+    const col = document.createElement('div');
+    col.className = 'col-12 col-md-6';
+    const escaped = c.vietnamese.replace(/'/g, "\\'");
+    col.innerHTML = `
+      <button class="btn btn-outline-secondary choice-btn w-100 py-3 text-start px-3"
+              onclick="selectAnswer(this, ${c.id === w.id}, '${escaped}')">
+        ${c.vietnamese}
+      </button>`;
+    area.appendChild(col);
+  });
+}
+
+function selectAnswer(btn, isCorrect, correctAnswer) {
+  if (answered) return;
+  answered = true;
+
+  const w = questions[current];
+  results.push({ word_id: w.id, is_correct: isCorrect });
+
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+  if (isCorrect) {
+    btn.classList.replace('btn-outline-secondary', 'btn-success');
+    score++;
+    document.getElementById('feedback-msg').innerHTML =
+      '<span class="text-success"><i class="fas fa-check-circle me-2"></i>正解！/ Đúng rồi!</span>';
+  } else {
+    btn.classList.replace('btn-outline-secondary', 'btn-danger');
+    document.querySelectorAll('.choice-btn').forEach(b => {
+      if (b.textContent.trim() === correctAnswer) {
+        b.classList.replace('btn-outline-secondary', 'btn-success');
+      }
+    });
+    document.getElementById('feedback-msg').innerHTML =
+      '<span class="text-danger"><i class="fas fa-times-circle me-2"></i>不正解 / Sai rồi</span>';
+  }
+
+  document.getElementById('feedback-answer').textContent = `正解: ${correctAnswer}`;
+  document.getElementById('feedback-area').classList.remove('d-none');
+}
+
+function nextQuestion() {
+  current++;
+  if (current < questions.length) {
+    showQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function showResults() {
+  document.getElementById('quiz-area').classList.add('d-none');
+  document.getElementById('results-area').classList.remove('d-none');
+
+  const pct = Math.round(score / questions.length * 100);
+  document.getElementById('result-score').textContent    = `${score} / ${questions.length}`;
+  document.getElementById('result-subtitle').textContent = `正答率 ${pct}%`;
+
+  let icon, title;
+  if (pct >= 90)      { icon = '🏆'; title = '素晴らしい！/ Xuất sắc!'; }
+  else if (pct >= 70) { icon = '⭐'; title = 'よくできました！/ Làm tốt lắm!'; }
+  else if (pct >= 50) { icon = '📚'; title = 'もう少し！/ Cố gắng thêm!'; }
+  else                { icon = '💪'; title = '練習しましょう！/ Tiếp tục luyện tập!'; }
+
+  document.getElementById('result-icon').textContent  = icon;
+  document.getElementById('result-title').textContent = title;
+
+  const wrong = results.filter(r => !r.is_correct);
+  const detailEl = document.getElementById('result-details');
+  if (wrong.length === 0) {
+    detailEl.innerHTML = '<p class="text-success mb-0"><i class="fas fa-trophy me-2"></i>全問正解！完璧です！</p>';
+  } else {
+    detailEl.innerHTML = `<p class="text-muted small mb-2">間違えた単語 / Từ bị sai:</p>` +
+      wrong.map(r => {
+        const w = ALL_WORDS.find(v => v.id === r.word_id);
+        return `<div class="d-flex align-items-center gap-2 mb-2">
+          <span class="badge bg-danger">❌</span>
+          <strong>${w.japanese}</strong>
+          <span class="text-muted small">${w.reading}</span>
+          <span class="ms-auto text-muted small">${w.vietnamese}</span>
+        </div>`;
+      }).join('');
+  }
+
+  fetch('/api/save_results', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({results})
+  });
+}
+</script>
+{% endblock %}

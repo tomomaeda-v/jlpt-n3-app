@@ -1,0 +1,145 @@
+/* ── General ──────────────────────────────────────── */
+body {
+  background: #f4f6fb;
+  font-family: 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+}
+
+/* ── Stat cards ───────────────────────────────────── */
+.stat-card {
+  border-radius: 12px;
+  transition: transform .15s;
+}
+.stat-card:hover { transform: translateY(-2px); }
+
+.stat-number {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.stat-label {
+  font-size: .85rem;
+  font-weight: 600;
+  color: #555;
+  margin-top: 4px;
+}
+
+/* ── Action cards on dashboard ─────────────────────── */
+.action-card {
+  border-radius: 12px;
+  transition: box-shadow .15s, transform .15s;
+  color: inherit;
+}
+.action-card:hover {
+  box-shadow: 0 6px 20px rgba(0,0,0,.12) !important;
+  transform: translateY(-2px);
+}
+.action-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ── Flashcard ────────────────────────────────────── */
+.flashcard-wrapper {
+  perspective: 1000px;
+  cursor: pointer;
+  max-width: 540px;
+  margin: 0 auto;
+}
+.flashcard {
+  position: relative;
+  width: 100%;
+  padding-bottom: 60%;
+  transform-style: preserve-3d;
+  transition: transform .5s;
+}
+.flashcard.is-flipped {
+  transform: rotateY(180deg);
+}
+.flashcard-front,
+.flashcard-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.1);
+}
+.flashcard-front {
+  background: white;
+}
+.flashcard-back {
+  background: #e8f5e9;
+  transform: rotateY(180deg);
+}
+.card-category {
+  font-size: .75rem;
+  font-weight: 600;
+  color: #888;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.card-reading {
+  font-size: 1.1rem;
+  color: #555;
+  margin-bottom: 4px;
+}
+.card-japanese {
+  font-size: 3rem;
+  font-weight: 700;
+  color: #1a1a2e;
+  line-height: 1.1;
+}
+.card-japanese-small {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin-bottom: 8px;
+}
+.card-vietnamese {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #2e7d32;
+  text-align: center;
+}
+
+/* ── Quiz ─────────────────────────────────────────── */
+.question-reading {
+  font-size: 1.2rem;
+  color: #666;
+}
+.question-japanese {
+  font-size: 3rem;
+  font-weight: 700;
+  color: #1a1a2e;
+  line-height: 1.1;
+}
+.choice-btn {
+  border-radius: 10px;
+  font-size: 1rem;
+  line-height: 1.4;
+  transition: background .15s, border-color .15s;
+}
+.choice-btn:hover:not(:disabled) {
+  background: #e9ecef;
+  border-color: #adb5bd;
+}
+
+/* ── Result screen ────────────────────────────────── */
+.result-icon { font-size: 4rem; }
+
+/* ── Responsive tweaks ────────────────────────────── */
+@media (max-width: 576px) {
+  .card-japanese   { font-size: 2.2rem; }
+  .question-japanese { font-size: 2.2rem; }
+  .flashcard { padding-bottom: 70%; }
+}

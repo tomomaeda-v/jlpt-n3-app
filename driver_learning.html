@@ -1,0 +1,1878 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ドライバー日本語学習 / Belajar Bahasa Jepang Pengemudi</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+body { background:#f4f6fb; font-family:'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif; }
+
+/* ── Screens ── */
+.screen { display:none; }
+.screen.active { display:block; }
+
+/* ── Nav ── */
+.navbar-brand { font-weight:700; }
+
+/* ── Stat cards ── */
+.stat-card { border-radius:12px; transition:transform .15s; }
+.stat-card:hover { transform:translateY(-2px); }
+.stat-number { font-size:1.8rem; font-weight:700; line-height:1; }
+.stat-label  { font-size:.82rem; font-weight:600; color:#555; margin-top:4px; }
+
+/* ── Action cards ── */
+.action-card { border-radius:12px; transition:box-shadow .15s,transform .15s; cursor:pointer; }
+.action-card:hover { box-shadow:0 6px 20px rgba(0,0,0,.12)!important; transform:translateY(-2px); }
+.action-icon { width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
+
+/* ── Flashcard ── */
+.flashcard-wrapper { perspective:1000px; cursor:pointer; max-width:560px; margin:0 auto; }
+.flashcard { position:relative; width:100%; padding-bottom:65%; transform-style:preserve-3d; transition:transform .5s; }
+.flashcard.is-flipped { transform:rotateY(180deg); }
+.flashcard-front,.flashcard-back {
+  position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px;box-shadow:0 4px 20px rgba(0,0,0,.1);
+}
+.flashcard-front { background:white; }
+.flashcard-back  { background:#e8f5e9; transform:rotateY(180deg); }
+.card-chapter { font-size:.75rem;font-weight:700;color:#0d6efd;letter-spacing:.04em;margin-bottom:2px; }
+.card-cat   { font-size:.72rem;font-weight:600;color:#aaa;letter-spacing:.03em;margin-bottom:6px; }
+.card-rdg   { font-size:1.05rem;color:#555;margin-bottom:4px; }
+.card-jp    { font-size:2.8rem;font-weight:700;color:#1a1a2e;line-height:1.1; }
+.card-jp-sm { font-size:1.8rem;font-weight:700;color:#1a1a2e;margin-bottom:8px; }
+.card-id    { font-size:1.15rem;font-weight:600;color:#2e7d32;text-align:center; }
+
+/* ── Audio button ── */
+.speak-btn {
+  background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:8px;
+  color:#0d6efd;font-size:1.1rem;transition:background .15s;
+}
+.speak-btn:hover { background:rgba(13,110,253,.1); }
+.speak-btn-sm {
+  background:none;border:none;cursor:pointer;padding:2px 6px;border-radius:6px;
+  color:#0d6efd;font-size:.85rem;transition:background .15s;
+}
+.speak-btn-sm:hover { background:rgba(13,110,253,.1); }
+
+/* ── Quiz ── */
+.q-jp   { font-size:2.8rem;font-weight:700;color:#1a1a2e;line-height:1.1; }
+.q-rdg  { font-size:1.1rem;color:#666; }
+.choice-btn { border-radius:10px;font-size:1rem;line-height:1.4;transition:background .15s; }
+.choice-btn:hover:not(:disabled) { background:#e9ecef;border-color:#adb5bd; }
+.result-icon { font-size:4rem; }
+
+/* ── Admin ── */
+.weak-badge { min-width:38px;text-align:center; }
+
+/* ── Login ── */
+.login-box { max-width:400px; margin:0 auto; }
+.app-icon  { font-size:3rem; }
+
+@media(max-width:576px){
+  .card-jp,.q-jp{ font-size:2rem; }
+  .flashcard{ padding-bottom:75%; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ LOGIN SCREEN ══════════════ -->
+<div id="sc-login" class="screen active py-5">
+  <div class="login-box px-3">
+    <div class="text-center mb-4">
+      <div class="app-icon text-primary"><i class="fas fa-car-side"></i></div>
+      <h1 class="h3 fw-bold mt-2">ドライバー日本語学習</h1>
+      <p class="text-muted small">Belajar Bahasa Jepang untuk Pengemudi</p>
+    </div>
+    <div class="card shadow border-0">
+      <div class="card-body p-4">
+        <ul class="nav nav-tabs mb-4" id="authTab">
+          <li class="nav-item"><button class="nav-link active" onclick="showAuthTab('login')">ログイン</button></li>
+          <li class="nav-item"><button class="nav-link" onclick="showAuthTab('register')">新規登録</button></li>
+        </ul>
+
+        <!-- Login form -->
+        <div id="login-form">
+          <div id="login-err" class="alert alert-danger py-2 small d-none"></div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">ユーザー名</label>
+            <input id="l-user" type="text" class="form-control form-control-lg" placeholder="Username" autocomplete="username">
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">パスワード</label>
+            <input id="l-pass" type="password" class="form-control form-control-lg" placeholder="Password" autocomplete="current-password">
+          </div>
+          <button class="btn btn-primary btn-lg w-100" onclick="doLogin()">
+            <i class="fas fa-sign-in-alt me-2"></i>ログイン
+          </button>
+          <div class="text-center mt-3">
+            <span class="text-muted small">アカウントをお持ちでない方は</span>
+            <button class="btn btn-link btn-sm p-0 ms-1 fw-semibold" onclick="showAuthTab('register')" style="font-size:0.875rem;">新規登録はこちら →</button>
+          </div>
+        </div>
+
+        <!-- Register form -->
+        <div id="register-form" class="d-none">
+          <div id="reg-err" class="alert alert-danger py-2 small d-none"></div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">表示名 (Nama)</label>
+            <input id="r-name" type="text" class="form-control form-control-lg" placeholder="例: Budi Santoso">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">ユーザー名 (Username)</label>
+            <input id="r-user" type="text" class="form-control form-control-lg" placeholder="例: budi123">
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">パスワード (Password)</label>
+            <input id="r-pass" type="password" class="form-control form-control-lg" placeholder="4文字以上">
+          </div>
+          <button class="btn btn-success btn-lg w-100" onclick="doRegister()">
+            <i class="fas fa-user-plus me-2"></i>登録する
+          </button>
+          <div class="text-center mt-3">
+            <span class="text-muted small">すでにアカウントをお持ちの方は</span>
+            <button class="btn btn-link btn-sm p-0 ms-1 fw-semibold" onclick="showAuthTab('login')" style="font-size:0.875rem;">← ログインはこちら</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN APP (with nav) ══════════════ -->
+<div id="sc-app" class="screen">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <div class="container">
+      <span class="navbar-brand"><i class="fas fa-car-side me-2"></i>ドライバー日本語</span>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto" id="nav-student">
+          <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('dashboard')"><i class="fas fa-home me-1"></i>ホーム</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('learn')"><i class="fas fa-book-open me-1"></i>単語学習</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('quiz')"><i class="fas fa-question-circle me-1"></i>クイズ</a></li>
+        </ul>
+        <ul class="navbar-nav me-auto d-none" id="nav-admin">
+          <li class="nav-item"><a class="nav-link" href="#" onclick="showPage('admin')"><i class="fas fa-chart-bar me-1"></i>管理</a></li>
+        </ul>
+        <ul class="navbar-nav align-items-center gap-2">
+          <li class="nav-item"><span class="navbar-text text-light small" id="nav-name"></span></li>
+          <li class="nav-item"><button class="btn btn-outline-light btn-sm" onclick="doLogout()"><i class="fas fa-sign-out-alt me-1"></i>ログアウト</button></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4 pb-5">
+
+    <!-- ─── DASHBOARD ─── -->
+    <div id="page-dashboard" class="page d-none">
+      <h2 class="fw-bold mb-1"><i class="fas fa-home text-primary me-2"></i>ようこそ、<span id="db-name"></span>さん！</h2>
+      <p class="text-muted mb-4">Selamat datang! Mari belajar kosakata pengemudi.</p>
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center stat-card"><div class="card-body py-3"><div class="stat-number text-primary" id="db-acc">0%</div><div class="stat-label">正答率</div><div class="text-muted small">Tingkat benar</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center stat-card"><div class="card-body py-3"><div class="stat-number text-success" id="db-cor">0</div><div class="stat-label">正解数</div><div class="text-muted small">Jawaban benar</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center stat-card"><div class="card-body py-3"><div class="stat-number text-info" id="db-tot">0</div><div class="stat-label">回答数</div><div class="text-muted small">Total jawaban</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center stat-card"><div class="card-body py-3"><div class="stat-number text-warning" id="db-words">0/55</div><div class="stat-label">学習単語</div><div class="text-muted small">Kata dipelajari</div></div></div></div>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="card border-0 shadow-sm action-card" onclick="showPage('learn')">
+            <div class="card-body d-flex align-items-center gap-3 p-4">
+              <div class="action-icon bg-primary-subtle text-primary"><i class="fas fa-book-open fa-2x"></i></div>
+              <div><div class="fw-bold fs-5">単語学習</div><div class="text-muted small">Belajar dengan kartu flash</div></div>
+              <i class="fas fa-chevron-right ms-auto text-muted"></i>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card border-0 shadow-sm action-card" onclick="showPage('quiz')">
+            <div class="card-body d-flex align-items-center gap-3 p-4">
+              <div class="action-icon bg-success-subtle text-success"><i class="fas fa-question-circle fa-2x"></i></div>
+              <div><div class="fw-bold fs-5">クイズ</div><div class="text-muted small">Uji kemampuan kosakata</div></div>
+              <i class="fas fa-chevron-right ms-auto text-muted"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card border-0 shadow-sm" id="db-weak-card">
+        <div class="card-header bg-warning-subtle border-0">
+          <h5 class="mb-0"><i class="fas fa-exclamation-triangle text-warning me-2"></i>苦手な単語 / Kata yang perlu diulang</h5>
+        </div>
+        <div class="card-body p-0">
+          <div class="list-group list-group-flush" id="db-weak-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── LEARN ─── -->
+    <div id="page-learn" class="page d-none">
+      <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+        <h2 class="fw-bold mb-0"><i class="fas fa-book-open text-primary me-2"></i>単語学習</h2>
+      </div>
+      <!-- Chapter tabs -->
+      <div class="d-flex flex-wrap gap-2 mb-3" id="learn-chapters"></div>
+      <div class="text-center mb-2"><span class="text-muted" id="fc-counter">1 / 55</span></div>
+
+      <div class="flashcard-wrapper mb-4">
+        <div class="flashcard" id="flashcard" onclick="fcFlip()">
+          <div class="flashcard-front">
+            <div class="card-chapter" id="fc-front-chapter"></div>
+            <div class="card-cat"     id="fc-front-cat"></div>
+            <div class="card-rdg"     id="fc-front-rdg"></div>
+            <div class="card-jp"      id="fc-front-jp"></div>
+            <button class="speak-btn mt-2" onclick="event.stopPropagation();speakJp()" title="日本語を聞く">
+              <i class="fas fa-volume-up"></i> 音声
+            </button>
+            <div class="text-muted small mt-2">タップして訳を見る / Ketuk untuk lihat arti</div>
+          </div>
+          <div class="flashcard-back">
+            <div class="card-chapter" id="fc-back-chapter"></div>
+            <div class="card-cat"     id="fc-back-cat"></div>
+            <div class="card-rdg"     id="fc-back-rdg"></div>
+            <div class="card-jp-sm"   id="fc-back-jp"></div>
+            <div class="card-id"      id="fc-back-id"></div>
+            <button class="speak-btn mt-2" onclick="event.stopPropagation();speakId()" title="インドネシア語を聞く">
+              <i class="fas fa-volume-up"></i> Dengar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-center align-items-center gap-3 mb-4">
+        <button class="btn btn-outline-secondary btn-lg px-4" id="fc-prev" onclick="fcPrev()"><i class="fas fa-chevron-left"></i></button>
+        <button class="btn btn-primary btn-lg px-4" onclick="fcFlip()"><i class="fas fa-sync-alt me-2"></i>めくる</button>
+        <button class="btn btn-outline-secondary btn-lg px-4" id="fc-next" onclick="fcNext()"><i class="fas fa-chevron-right"></i></button>
+      </div>
+      <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <button class="btn btn-outline-warning" onclick="fcShuffle()"><i class="fas fa-random me-1"></i>シャッフル</button>
+        <button class="btn btn-success" onclick="showPage('quiz')"><i class="fas fa-question-circle me-1"></i>クイズに挑戦</button>
+      </div>
+    </div>
+
+    <!-- ─── QUIZ SETUP ─── -->
+    <div id="page-quiz" class="page d-none">
+      <h2 class="fw-bold mb-1"><i class="fas fa-question-circle text-success me-2"></i>クイズ</h2>
+      <p class="text-muted mb-4">Pilih bab dan mulai kuis!</p>
+      <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-3">章を選んでください / Pilih Bab</h5>
+          <div class="d-flex flex-wrap gap-2 mb-4" id="quiz-chapters"></div>
+          <h5 class="fw-bold mb-3">問題数</h5>
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            <button class="btn btn-secondary num-btn" data-n="10" onclick="pickNum(this,10)">10問</button>
+            <button class="btn btn-outline-secondary num-btn" data-n="20" onclick="pickNum(this,20)">20問</button>
+            <button class="btn btn-outline-secondary num-btn" data-n="0"  onclick="pickNum(this,0)">全部</button>
+          </div>
+          <button class="btn btn-success btn-lg w-100" onclick="startQuiz()">
+            <i class="fas fa-play me-2"></i>クイズを始める / Mulai Kuis
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── QUIZ IN PROGRESS ─── -->
+    <div id="page-quiz-play" class="page d-none">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fw-semibold" id="qp-counter">1 / 10</span>
+        <span class="badge bg-success fs-6" id="qp-score">0点</span>
+      </div>
+      <div class="progress mb-4" style="height:8px">
+        <div class="progress-bar bg-success" id="qp-bar" style="width:0%"></div>
+      </div>
+      <div class="card border-0 shadow mb-4">
+        <div class="card-body p-4 text-center">
+          <div class="text-primary fw-bold small mb-1" id="qp-chapter"></div>
+          <div class="text-muted small mb-1" id="qp-cat"></div>
+          <div class="q-rdg" id="qp-rdg"></div>
+          <div class="d-flex align-items-center justify-content-center gap-2">
+            <div class="q-jp" id="qp-jp"></div>
+            <button class="speak-btn" onclick="speakQuizJp()" title="日本語を聞く">
+              <i class="fas fa-volume-up"></i>
+            </button>
+          </div>
+          <div class="text-muted small mt-2">この単語のインドネシア語は？ / Artinya dalam bahasa Indonesia?</div>
+        </div>
+      </div>
+      <div class="row g-3" id="qp-choices"></div>
+      <div id="qp-feedback" class="d-none text-center mt-4">
+        <div id="qp-fb-msg" class="fs-4 fw-bold mb-1"></div>
+        <div id="qp-fb-ans" class="text-muted"></div>
+        <button class="btn btn-primary mt-3" onclick="qpNext()">次へ <i class="fas fa-arrow-right ms-1"></i></button>
+      </div>
+    </div>
+
+    <!-- ─── QUIZ RESULTS ─── -->
+    <div id="page-quiz-result" class="page d-none text-center">
+      <div class="result-icon mb-3" id="qr-icon"></div>
+      <h2 class="fw-bold" id="qr-title"></h2>
+      <div class="display-4 fw-bold my-3" id="qr-score"></div>
+      <p class="text-muted mb-4" id="qr-pct"></p>
+      <div class="card border-0 shadow-sm mb-4 text-start">
+        <div class="card-body">
+          <h5 class="fw-bold mb-3">間違えた単語 / Kata yang salah</h5>
+          <div id="qr-details"></div>
+        </div>
+      </div>
+      <div class="d-flex flex-wrap justify-content-center gap-3">
+        <button class="btn btn-primary btn-lg" onclick="showPage('quiz')"><i class="fas fa-redo me-2"></i>もう一度</button>
+        <button class="btn btn-outline-secondary btn-lg" onclick="showPage('dashboard')"><i class="fas fa-home me-2"></i>ホームへ</button>
+      </div>
+    </div>
+
+    <!-- ─── ADMIN ─── -->
+    <div id="page-admin" class="page d-none">
+      <h2 class="fw-bold mb-1"><i class="fas fa-chart-bar text-primary me-2"></i>管理ダッシュボード</h2>
+      <p class="text-muted mb-4">Panel admin — pantau kemajuan semua siswa</p>
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center stat-card"><div class="card-body py-3"><div class="stat-number text-primary" id="adm-students">0</div><div class="stat-label">登録学生数</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center stat-card"><div class="card-body py-3"><div class="stat-number text-info">55</div><div class="stat-label">総単語数</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center stat-card"><div class="card-body py-3"><div class="stat-number text-success" id="adm-avg">—</div><div class="stat-label">平均正答率</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center stat-card"><div class="card-body py-3"><div class="stat-number text-warning" id="adm-total">0</div><div class="stat-label">総回答数</div></div></div></div>
+      </div>
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0"><h5 class="fw-bold">学生一覧 / Daftar Siswa</h5></div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light"><tr><th>名前</th><th>ユーザー名</th><th class="text-center">回答数</th><th class="text-center">正解数</th><th class="text-center">正答率</th><th></th></tr></thead>
+              <tbody id="adm-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-danger-subtle border-0 pt-3 pb-0">
+          <h5 class="fw-bold"><i class="fas fa-exclamation-triangle text-danger me-2"></i>正答率が低い単語 TOP 10</h5>
+        </div>
+        <div class="list-group list-group-flush" id="adm-hard-words"></div>
+      </div>
+    </div>
+
+    <!-- ─── ADMIN STUDENT DETAIL ─── -->
+    <div id="page-admin-student" class="page d-none">
+      <div class="d-flex align-items-center gap-3 mb-4 flex-wrap">
+        <button class="btn btn-outline-secondary btn-sm" onclick="showPage('admin')"><i class="fas fa-arrow-left me-1"></i>戻る</button>
+        <h2 class="fw-bold mb-0"><i class="fas fa-user text-primary me-2"></i><span id="as-name"></span> さんの進捗</h2>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center stat-card"><div class="card-body py-3"><div class="stat-number text-primary" id="as-acc">0%</div><div class="stat-label">正答率</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center stat-card"><div class="card-body py-3"><div class="stat-number text-success" id="as-cor">0</div><div class="stat-label">正解数</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center stat-card"><div class="card-body py-3"><div class="stat-number text-info" id="as-tot">0</div><div class="stat-label">回答数</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card border-0 shadow-sm text-center stat-card"><div class="card-body py-3"><div class="stat-number text-warning" id="as-wds">0</div><div class="stat-label">学習単語数</div></div></div></div>
+      </div>
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-transparent border-0 pt-3 pb-0"><h5 class="fw-bold">単語別成績 / Hasil per Kata</h5></div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light"><tr><th>単語</th><th>読み</th><th>インドネシア語</th><th>章</th><th class="text-center">⭕</th><th class="text-center">❌</th><th class="text-center">正答率</th></tr></thead>
+              <tbody id="as-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div><!-- /sc-app -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ══════════════════════════════════════════════
+// VOCABULARY DATA  (1012語・4章)
+// ══════════════════════════════════════════════
+const VOCAB = [
+  {id:1, japanese:'９割以上', reading:'きゅうわりいじょう', indonesian:'LEBIH DARI 90%', category:'第１章', chapter:'第１章'},
+  {id:2, japanese:'国内貨物', reading:'こくないかもつ', indonesian:'BARANG DOMESTIK', category:'第１章', chapter:'第１章'},
+  {id:3, japanese:'宅配便', reading:'たくはいびん', indonesian:'KURIR', category:'第１章', chapter:'第１章'},
+  {id:4, japanese:'工業製品', reading:'こうぎょうせいひん', indonesian:'PRODUK INDUSTRI', category:'第１章', chapter:'第１章'},
+  {id:5, japanese:'巨大な橋', reading:'きょだいなはし', indonesian:'JEMBATAN RAKSAKSA', category:'第１章', chapter:'第１章'},
+  {id:6, japanese:'建設資材', reading:'けんせつしざい', indonesian:'BARANG KONTRUKSI', category:'第１章', chapter:'第１章'},
+  {id:7, japanese:'役割', reading:'やくわり', indonesian:'PERAN', category:'第１章', chapter:'第１章'},
+  {id:8, japanese:'支える', reading:'ささえる', indonesian:'MENDUKUNG', category:'第１章', chapter:'第１章'},
+  {id:9, japanese:'気体', reading:'きたい', indonesian:'GAS', category:'第１章', chapter:'第１章'},
+  {id:10, japanese:'液体', reading:'えきたい', indonesian:'CAIRAN', category:'第１章', chapter:'第１章'},
+  {id:11, japanese:'特殊なもの', reading:'とくしゅなもの', indonesian:'BARANG KHUSUS', category:'第１章', chapter:'第１章'},
+  {id:12, japanese:'石油', reading:'せきゆ', indonesian:'MINYAK BUMI', category:'第１章', chapter:'第１章'},
+  {id:13, japanese:'社会生活', reading:'しゃかいせいかつ', indonesian:'KEHIDUPAN MASYARAKAT', category:'第１章', chapter:'第１章'},
+  {id:14, japanese:'衣料', reading:'いりょう', indonesian:'PAKAIAN', category:'第１章', chapter:'第１章'},
+  {id:15, japanese:'身近な食料品', reading:'みじかなしょくりょうひん', indonesian:'MAKANAN POKOK', category:'第１章', chapter:'第１章'},
+  {id:16, japanese:'輸送', reading:'ゆそう', indonesian:'PENGANGKUTAN/PENGIRIMAN', category:'第１章', chapter:'第１章'},
+  {id:17, japanese:'運びます', reading:'はこびます', indonesian:'MEMBAWA', category:'第１章', chapter:'第１章'},
+  {id:18, japanese:'部品', reading:'ぶひん', indonesian:'SPAREPART', category:'第１章', chapter:'第１章'},
+  {id:19, japanese:'鉄道', reading:'てつどう', indonesian:'KERETA API', category:'第１章', chapter:'第１章'},
+  {id:20, japanese:'雑貨', reading:'ざっか', indonesian:'BARANG KEBUTUHAN SEHARI HARI', category:'第１章', chapter:'第１章'},
+  {id:21, japanese:'ストライキ', reading:'すとらいき', indonesian:'MOGOK KERJA', category:'第１章', chapter:'第１章'},
+  {id:22, japanese:'トラック輸送', reading:'ゆそう', indonesian:'TRANSPORTASI TRUK', category:'第１章', chapter:'第１章'},
+  {id:23, japanese:'可能性', reading:'かのうせい', indonesian:'KEMUNGKINAN', category:'第１章', chapter:'第１章'},
+  {id:24, japanese:'商品', reading:'しょうひん', indonesian:'PRODUK', category:'第１章', chapter:'第１章'},
+  {id:25, japanese:'市場', reading:'いちば', indonesian:'PASAR', category:'第１章', chapter:'第１章'},
+  {id:26, japanese:'建設現場', reading:'けんせつげんば', indonesian:'LOKASI KONSTRUKSI', category:'第１章', chapter:'第１章'},
+  {id:27, japanese:'日本中', reading:'にほんじゅう', indonesian:'SELURUH JEPANG', category:'第１章', chapter:'第１章'},
+  {id:28, japanese:'東日本大震災', reading:'ひがしにほんだいしんさい', indonesian:'GEMPA BESAR JEPANG TIMUR', category:'第１章', chapter:'第１章'},
+  {id:29, japanese:'燃料スタンド', reading:'ねんりょうスタンド', indonesian:'POM BENSIN', category:'第１章', chapter:'第１章'},
+  {id:30, japanese:'燃料不足', reading:'ねんりょうぶそく', indonesian:'KEKURANGAN BAHAN BAKAR', category:'第１章', chapter:'第１章'},
+  {id:31, japanese:'生産活動', reading:'せいさんかつどう', indonesian:'AKTIVITAS PRODUKSI', category:'第１章', chapter:'第１章'},
+  {id:32, japanese:'経済活動', reading:'けいざいかつどう', indonesian:'KEGIATAN EKONOMI', category:'第１章', chapter:'第１章'},
+  {id:33, japanese:'しくみ', reading:'しくみ', indonesian:'SISTEM', category:'第１章', chapter:'第１章'},
+  {id:34, japanese:'中型免許', reading:'ちゅうがためんきょ', indonesian:'SIM KENDARAAN BERUKURAN SEDANG', category:'第１章', chapter:'第１章'},
+  {id:35, japanese:'中型自動車', reading:'ちゅうがたじどうしゃ', indonesian:'KENDARAAN BERUKURAN SEDANG', category:'第１章', chapter:'第１章'},
+  {id:36, japanese:'事業用トラック', reading:'じぎょうよう', indonesian:'TRUK KOMERSIAL', category:'第１章', chapter:'第１章'},
+  {id:37, japanese:'営業', reading:'えいぎょう', indonesian:'AKTIFITAS USAHA', category:'第１章', chapter:'第１章'},
+  {id:38, japanese:'国土交通大臣', reading:'こくどこうつうだいじん', indonesian:'MENTRI PERHUBUNGAN', category:'第１章', chapter:'第１章'},
+  {id:39, japanese:'大型免許', reading:'おおがためんきょ', indonesian:'SIM KENDARAAN BERUKURAN BESAR', category:'第１章', chapter:'第１章'},
+  {id:40, japanese:'大型自動車', reading:'おおがたじどうしゃ', indonesian:'KENDARAAN BERUKURAN BESAR', category:'第１章', chapter:'第１章'},
+  {id:41, japanese:'小型特殊自動車', reading:'こがたとくしゅじどうしゃ', indonesian:'KENDARAAN KECIL BERUKURAN KHUSUS', category:'第１章', chapter:'第１章'},
+  {id:42, japanese:'普通免許', reading:'ふつうめんきょ', indonesian:'SIM KENDARAAN BERUKURAN BIASA', category:'第１章', chapter:'第１章'},
+  {id:43, japanese:'普通自動車', reading:'ふつうじどうしゃ', indonesian:'KENDARAAN BIASA', category:'第１章', chapter:'第１章'},
+  {id:44, japanese:'有償', reading:'ゆうしょう', indonesian:'BERBAYAR', category:'第１章', chapter:'第１章'},
+  {id:45, japanese:'準中型免許', reading:'じゅんちゅうがためんきょ', indonesian:'SIM KENDARAAN SEMI SEDANG', category:'第１章', chapter:'第１章'},
+  {id:46, japanese:'準中型自動車', reading:'じゅんちゅうがたじどうしゃ', indonesian:'KENDARAAN BERUKURAN SEMI SEDANG', category:'第１章', chapter:'第１章'},
+  {id:47, japanese:'自家用トラック', reading:'じかよう', indonesian:'TRUK PRIBADI', category:'第１章', chapter:'第１章'},
+  {id:48, japanese:'許可', reading:'きょか', indonesian:'IJIN', category:'第１章', chapter:'第１章'},
+  {id:49, japanese:'個人', reading:'こじん', indonesian:'PRIBADI', category:'第１章', chapter:'第１章'},
+  {id:50, japanese:'白文字', reading:'しろもじ', indonesian:'TULISAN PUTIH', category:'第１章', chapter:'第１章'},
+  {id:51, japanese:'緑文字', reading:'みどりもじ', indonesian:'TULISAN HIJAU', category:'第１章', chapter:'第１章'},
+  {id:52, japanese:'プロ意識', reading:'プロいしき', indonesian:'KESADARAN PROFESIONAL', category:'第１章', chapter:'第１章'},
+  {id:53, japanese:'傷つけます', reading:'きずつけます', indonesian:'MELUKAI', category:'第１章', chapter:'第１章'},
+  {id:54, japanese:'命', reading:'いのち', indonesian:'NYAWA', category:'第１章', chapter:'第１章'},
+  {id:55, japanese:'奪います', reading:'うばいます', indonesian:'MEREBUT', category:'第１章', chapter:'第１章'},
+  {id:56, japanese:'影響', reading:'えいきょう', indonesian:'PENGARUH', category:'第１章', chapter:'第１章'},
+  {id:57, japanese:'損失', reading:'そんしつ', indonesian:'KERUGIAN', category:'第１章', chapter:'第１章'},
+  {id:58, japanese:'最優先', reading:'さいゆうせん', indonesian:'PRIORITAS UTAMA', category:'第１章', chapter:'第１章'},
+  {id:59, japanese:'確実', reading:'かくじつ', indonesian:'TERJAMIN/KEPASTIAN', category:'第１章', chapter:'第１章'},
+  {id:60, japanese:'社会的影響', reading:'しゃかいてきえいきょう', indonesian:'DAMPAK SOSIAL', category:'第１章', chapter:'第１章'},
+  {id:61, japanese:'経営', reading:'けいえい', indonesian:'MANAJEMEN', category:'第１章', chapter:'第１章'},
+  {id:62, japanese:'絶対', reading:'ぜったい', indonesian:'MUTLAK', category:'第１章', chapter:'第１章'},
+  {id:63, japanese:'被害者', reading:'ひがいしゃ', indonesian:'KORBAN', category:'第１章', chapter:'第１章'},
+  {id:64, japanese:'運送業界', reading:'うんそうぎょうかい', indonesian:'INDUSTRI PENGANGKUTAN', category:'第１章', chapter:'第１章'},
+  {id:65, japanese:'ながら運転', reading:'ながらうんてん', indonesian:'MENGEMUDI SAMBIL MELAKUKAN SESUATU ATAU TIDAK FOKUS', category:'第１章', chapter:'第１章'},
+  {id:66, japanese:'一般度労', reading:'いっぱんどろう', indonesian:'JALAN BIASA', category:'第１章', chapter:'第１章'},
+  {id:67, japanese:'全事故', reading:'ぜんじこ', indonesian:'SEMUA KECELAKAAN', category:'第１章', chapter:'第１章'},
+  {id:68, japanese:'居眠り運転', reading:'いねむりうんてん', indonesian:'MENGEMUDI DALAM KEADAAN MENGANTUK', category:'第１章', chapter:'第１章'},
+  {id:69, japanese:'渋滞', reading:'じゅうたい', indonesian:'KEMACETAN', category:'第１章', chapter:'第１章'},
+  {id:70, japanese:'減速', reading:'げんそく', indonesian:'MENGURANGI KECEPATAN', category:'第１章', chapter:'第１章'},
+  {id:71, japanese:'疲労運転', reading:'ひろううんてん', indonesian:'MENGEMUDI DALAM KONDISI KELELAHAN', category:'第１章', chapter:'第１章'},
+  {id:72, japanese:'発生状況', reading:'はっせいじょうきょう', indonesian:'KONDISI KEJADIAN', category:'第１章', chapter:'第１章'},
+  {id:73, japanese:'約半分', reading:'やくはんぶん', indonesian:'SEKITAR SETENGAH', category:'第１章', chapter:'第１章'},
+  {id:74, japanese:'脇見', reading:'わきみ', indonesian:'MENGALIHKAN PERHATIAN', category:'第１章', chapter:'第１章'},
+  {id:75, japanese:'追突事故', reading:'ついとつじこ', indonesian:'KECELAKAAN TABRAK BELAKANG', category:'第１章', chapter:'第１章'},
+  {id:76, japanese:'追突以外の事故', reading:'ついとついがいのじこ', indonesian:'KECELAKAAN SELAIN TABRAK BERUNTUN', category:'第１章', chapter:'第１章'},
+  {id:77, japanese:'高速道路', reading:'こうそくどろう', indonesian:'JALAN TOL', category:'第１章', chapter:'第１章'},
+  {id:78, japanese:'交差点事故', reading:'こうさてんじこ', indonesian:'KECELAKAAN DI PERSIMPANGAN', category:'第１章', chapter:'第１章'},
+  {id:79, japanese:'割合', reading:'わりあい', indonesian:'PROPORSI', category:'第１章', chapter:'第１章'},
+  {id:80, japanese:'右折時', reading:'うせつじ', indonesian:'SAAT BELOK KANAN', category:'第１章', chapter:'第１章'},
+  {id:81, japanese:'左折時', reading:'させつじ', indonesian:'SAAT BELOK KIRI', category:'第１章', chapter:'第１章'},
+  {id:82, japanese:'死亡事故', reading:'しぼうじこ', indonesian:'KECELAKAAN FATAL', category:'第１章', chapter:'第１章'},
+  {id:83, japanese:'健康診断', reading:'けんこうしんだん', indonesian:'PEMERIKSAAN KESEHATAN', category:'第１章', chapter:'第１章'},
+  {id:84, japanese:'健康起因事故', reading:'けんこうきいんじこ', indonesian:'KECELAKAAN YANG DISEBABKAN OLEH KESEHATAN', category:'第１章', chapter:'第１章'},
+  {id:85, japanese:'心臓病', reading:'しんぞうびょう', indonesian:'PENYAKIT JANTUNG', category:'第１章', chapter:'第１章'},
+  {id:86, japanese:'条件', reading:'じょうけん', indonesian:'SYARAT/KONDISI', category:'第１章', chapter:'第１章'},
+  {id:87, japanese:'肥満', reading:'ひまん', indonesian:'OBESITAS/KEGEMUKAN', category:'第１章', chapter:'第１章'},
+  {id:88, japanese:'脳卒中', reading:'のうそっちゅう', indonesian:'STROKE', category:'第１章', chapter:'第１章'},
+  {id:89, japanese:'適度な運動', reading:'てきどうなうんどう', indonesian:'OLAHRAGA YANG CUKUP', category:'第１章', chapter:'第１章'},
+  {id:90, japanese:'重大', reading:'じゅうだい', indonesian:'PENTING/SERIUS', category:'第１章', chapter:'第１章'},
+  {id:91, japanese:'防止', reading:'ぼうし', indonesian:'PENCEGAHAN', category:'第１章', chapter:'第１章'},
+  {id:92, japanese:'集中力', reading:'しゅうちゅうりょく', indonesian:'KONSENTRASI', category:'第１章', chapter:'第１章'},
+  {id:93, japanese:'食生活の改善', reading:'しょくせいかつのかいぜん', indonesian:'PERBAIKAN POLA MAKAN', category:'第１章', chapter:'第１章'},
+  {id:94, japanese:'飲みすぎ', reading:'のみすぎ', indonesian:'MINUM BERLEBIH', category:'第１章', chapter:'第１章'},
+  {id:95, japanese:'高血圧', reading:'こうけつあつ', indonesian:'TEKANAN DARAH TINGGI', category:'第１章', chapter:'第１章'},
+  {id:96, japanese:'デジタコとドラレコ', reading:'でじたことどられこ', indonesian:'TACHOGRAPH DAN DASHCAM', category:'第１章', chapter:'第１章'},
+  {id:97, japanese:'分析', reading:'ぶんせき', indonesian:'ANALISIS', category:'第１章', chapter:'第１章'},
+  {id:98, japanese:'安全管理機器', reading:'あんぜんかんりきき', indonesian:'ALAT MANAJEMEN KESEHATAN', category:'第１章', chapter:'第１章'},
+  {id:99, japanese:'急制動', reading:'きゅうせいどう', indonesian:'PENGEREMAN MENDADAK', category:'第１章', chapter:'第１章'},
+  {id:100, japanese:'急加速', reading:'きゅうかそく', indonesian:'AKSELERASI MENDADAK', category:'第１章', chapter:'第１章'},
+  {id:101, japanese:'燃料消費量', reading:'ねんりょうしょうひりょう', indonesian:'KONSUMSI BAHAN BAKAR', category:'第１章', chapter:'第１章'},
+  {id:102, japanese:'衝撃', reading:'しょうげき', indonesian:'BENTURAN', category:'第１章', chapter:'第１章'},
+  {id:103, japanese:'走行データ', reading:'そうこうでーたー', indonesian:'DATA PERJALANAN', category:'第１章', chapter:'第１章'},
+  {id:104, japanese:'車の運行', reading:'くるまのうんこう', indonesian:'OPERASI KENDARAAN', category:'第１章', chapter:'第１章'},
+  {id:105, japanese:'速度', reading:'そくど', indonesian:'KECEPATAN', category:'第１章', chapter:'第１章'},
+  {id:106, japanese:'イメージ', reading:'いめーじ', indonesian:'CITRA/GAMBAR', category:'第１章', chapter:'第１章'},
+  {id:107, japanese:'マナー', reading:'まなー', indonesian:'ETIKA', category:'第１章', chapter:'第１章'},
+  {id:108, japanese:'丁寧な扱い', reading:'ていねいなあつかい', indonesian:'PENANGANAN YANG HATI HATI', category:'第１章', chapter:'第１章'},
+  {id:109, japanese:'人のかかわり', reading:'ひとのかかわり', indonesian:'HUBUNGAN DENGAN ORANG LAIN', category:'第１章', chapter:'第１章'},
+  {id:110, japanese:'代表する顔', reading:'だいひょうするかお', indonesian:'ORANG YANG MENJADI PERWAKILAN', category:'第１章', chapter:'第１章'},
+  {id:111, japanese:'心構え', reading:'こころがまえ', indonesian:'SIKAP MENTAL', category:'第１章', chapter:'第１章'},
+  {id:112, japanese:'態度', reading:'たいど', indonesian:'SIKAP', category:'第１章', chapter:'第１章'},
+  {id:113, japanese:'明るい声', reading:'あかるいこえ', indonesian:'SUARA CERIA', category:'第１章', chapter:'第１章'},
+  {id:114, japanese:'服装', reading:'ふくそう', indonesian:'PAKAIAN', category:'第１章', chapter:'第１章'},
+  {id:115, japanese:'相手', reading:'あいて', indonesian:'LAWAN BICARA', category:'第１章', chapter:'第１章'},
+  {id:116, japanese:'社内', reading:'しゃない', indonesian:'DALAM PERUSAHAAN', category:'第１章', chapter:'第１章'},
+  {id:117, japanese:'社外', reading:'しゃがい', indonesian:'LUAR PERUSAHAAN', category:'第１章', chapter:'第１章'},
+  {id:118, japanese:'笑顔', reading:'えがお', indonesian:'SENYUMAN', category:'第１章', chapter:'第１章'},
+  {id:119, japanese:'良い人間関係', reading:'よいにんげんかんけい', indonesian:'HUBUNGAN ANTAR MANUSIA YANG BAIK', category:'第１章', chapter:'第１章'},
+  {id:120, japanese:'言葉づかい', reading:'ことばづかい', indonesian:'PILIHAN KATA', category:'第１章', chapter:'第１章'},
+  {id:121, japanese:'身なり', reading:'みなり', indonesian:'PENAMPILAN', category:'第１章', chapter:'第１章'},
+  {id:122, japanese:'不安感', reading:'ふあんかん', indonesian:'PERASAAN TIDAK NYAMAN', category:'第１章', chapter:'第１章'},
+  {id:123, japanese:'人柄', reading:'ひとがら', indonesian:'KARAKTER SESEORANG', category:'第１章', chapter:'第１章'},
+  {id:124, japanese:'仕事に対する姿勢', reading:'しごとにたいするしせい', indonesian:'SIKAP TERHADAP PEKERJAAN', category:'第１章', chapter:'第１章'},
+  {id:125, japanese:'印象', reading:'いんしょう', indonesian:'KESAN', category:'第１章', chapter:'第１章'},
+  {id:126, japanese:'名札', reading:'なふだ', indonesian:'ID CARD', category:'第１章', chapter:'第１章'},
+  {id:127, japanese:'清潔感', reading:'せいけつかん', indonesian:'KESAN BERSIH', category:'第１章', chapter:'第１章'},
+  {id:128, japanese:'身だしなみ', reading:'みだしなみ', indonesian:'PENAMPILAN DIRI', category:'第１章', chapter:'第１章'},
+  {id:129, japanese:'全員', reading:'ぜんいん', indonesian:'SEMUA KARYAWAN', category:'第１章', chapter:'第１章'},
+  {id:130, japanese:'成果', reading:'せいか', indonesian:'HASIL', category:'第１章', chapter:'第１章'},
+  {id:131, japanese:'気軽に', reading:'きがるに', indonesian:'DENGAN MUDAH', category:'第１章', chapter:'第１章'},
+  {id:132, japanese:'相談', reading:'そうだん', indonesian:'KONSULTASI', category:'第１章', chapter:'第１章'},
+  {id:133, japanese:'管理者', reading:'かんりしゃ', indonesian:'MANAJER', category:'第１章', chapter:'第１章'},
+  {id:134, japanese:'職場で心構え', reading:'しょくばでこころがまえ', indonesian:'SIKAP DI TEMPAT KERJA', category:'第１章', chapter:'第１章'},
+  {id:135, japanese:'能率', reading:'のうりつ', indonesian:'EFISIENSI KERJA', category:'第１章', chapter:'第１章'},
+  {id:136, japanese:'自覚', reading:'じかく', indonesian:'KESADARAN DIRI', category:'第１章', chapter:'第１章'},
+  {id:137, japanese:'責任', reading:'せきにん', indonesian:'TANGGUNG JAWAB', category:'第１章', chapter:'第１章'},
+  {id:138, japanese:'はっきり', reading:'はっきり', indonesian:'DENGAN JELAS', category:'第１章', chapter:'第１章'},
+  {id:139, japanese:'伝える', reading:'つたえる', indonesian:'MENYAMPAIKAN', category:'第１章', chapter:'第１章'},
+  {id:140, japanese:'多少', reading:'たしょう', indonesian:'SEDIKIT BANYAK', category:'第１章', chapter:'第１章'},
+  {id:141, japanese:'注意', reading:'ちゅうい', indonesian:'PERHATIAN', category:'第１章', chapter:'第１章'},
+  {id:142, japanese:'理解', reading:'りかい', indonesian:'PEMAHAMAN', category:'第１章', chapter:'第１章'},
+  {id:143, japanese:'良好', reading:'りょうこう', indonesian:'BAIK/POSITIF', category:'第１章', chapter:'第１章'},
+  {id:144, japanese:'言葉づかいの基本', reading:'ことばづかいのきほん', indonesian:'DASAR TATA CARA BERBAHASA', category:'第１章', chapter:'第１章'},
+  {id:145, japanese:'話す相手', reading:'はなすあいて', indonesian:'LAWAN BICARA', category:'第１章', chapter:'第１章'},
+  {id:146, japanese:'誠実', reading:'せいじつ', indonesian:'JUJUR', category:'第１章', chapter:'第１章'},
+  {id:147, japanese:'誤る', reading:'あやまる', indonesian:'SALAH', category:'第１章', chapter:'第１章'},
+  {id:148, japanese:'間違える', reading:'まちがえる', indonesian:'KELIRU/SALAH', category:'第１章', chapter:'第１章'},
+  {id:149, japanese:'ヘルメット', reading:'へるめっと', indonesian:'HELM', category:'第１章', chapter:'第１章'},
+  {id:150, japanese:'不要なもの', reading:'ふようなもの', indonesian:'BARANG YANG TIDAK DIPERLUKAN', category:'第１章', chapter:'第１章'},
+  {id:151, japanese:'乱れた状態', reading:'みだれたじょうたい', indonesian:'KEADAAN BERANTAKAN', category:'第１章', chapter:'第１章'},
+  {id:152, japanese:'事故防止', reading:'じこぼうし', indonesian:'PENCEGAHAN KECELAKAAN', category:'第１章', chapter:'第１章'},
+  {id:153, japanese:'付近', reading:'ふきん', indonesian:'SEKITAR', category:'第１章', chapter:'第１章'},
+  {id:154, japanese:'伝票', reading:'でんぴょう', indonesian:'SURAT JALAN', category:'第１章', chapter:'第１章'},
+  {id:155, japanese:'保つ', reading:'たもつ', indonesian:'MENJAGA', category:'第１章', chapter:'第１章'},
+  {id:156, japanese:'処分する', reading:'しょぶんする', indonesian:'MEMBUANG', category:'第１章', chapter:'第１章'},
+  {id:157, japanese:'助手席', reading:'じょしゅせき', indonesian:'KURSI DEPAN', category:'第１章', chapter:'第１章'},
+  {id:158, japanese:'安全窓', reading:'あんぜんまど', indonesian:'JENDELA KEAMANAN', category:'第１章', chapter:'第１章'},
+  {id:159, japanese:'実行する', reading:'じっこうする', indonesian:'MELAKSANAKAN', category:'第１章', chapter:'第１章'},
+  {id:160, japanese:'必要なもの', reading:'ひつようなもの', indonesian:'BARANG DIPERLUKAN', category:'第１章', chapter:'第１章'},
+  {id:161, japanese:'整える', reading:'ととのえる', indonesian:'MERAPIKAN', category:'第１章', chapter:'第１章'},
+  {id:162, japanese:'歩行者', reading:'ほこうしゃ', indonesian:'PEJALAN KAKI', category:'第１章', chapter:'第１章'},
+  {id:163, japanese:'段ボール', reading:'だんぼーる', indonesian:'KARDUS', category:'第１章', chapter:'第１章'},
+  {id:164, japanese:'片付ける', reading:'かたづける', indonesian:'MEMBERESKAN', category:'第１章', chapter:'第１章'},
+  {id:165, japanese:'見落とす', reading:'みみおとす', indonesian:'MENGABAIKAN', category:'第１章', chapter:'第１章'},
+  {id:166, japanese:'頭文字', reading:'かしらもじ', indonesian:'HURUF PERTAMA/KEPALA KATA', category:'第１章', chapter:'第１章'},
+  {id:167, japanese:'きれいにする', reading:'きれいにする', indonesian:'MEMBERSIHKAN', category:'第１章', chapter:'第１章'},
+  {id:168, japanese:'ダッシュボード', reading:'だっしゅぼーど', indonesian:'DASHBOARD MOBIL', category:'第１章', chapter:'第１章'},
+  {id:169, japanese:'ブレーキペダル', reading:'ぶれーきぺだる', indonesian:'PEDAL REM', category:'第１章', chapter:'第１章'},
+  {id:170, japanese:'使いやすい場所', reading:'つかいやすいばしょ', indonesian:'TEMPAT YANG MUDAH DIGUNAKAN', category:'第１章', chapter:'第１章'},
+  {id:171, japanese:'床', reading:'ゆか', indonesian:'LANTAI', category:'第１章', chapter:'第１章'},
+  {id:172, japanese:'悪くする', reading:'わるくする', indonesian:'MEMPERBURUK', category:'第１章', chapter:'第１章'},
+  {id:173, japanese:'散らかる', reading:'ちらかる', indonesian:'BERANTAKAN', category:'第１章', chapter:'第１章'},
+  {id:174, japanese:'書類', reading:'しょるい', indonesian:'DOKUMEN', category:'第１章', chapter:'第１章'},
+  {id:175, japanese:'気を取られる', reading:'きをとられる', indonesian:'TERALIHKAN PERHATIANNYA', category:'第１章', chapter:'第１章'},
+  {id:176, japanese:'無駄づかい', reading:'むだづかい', indonesian:'PEMBOROSAN', category:'第１章', chapter:'第１章'},
+  {id:177, japanese:'空き缶', reading:'あきかん', indonesian:'KALENG KOSONG', category:'第１章', chapter:'第１章'},
+  {id:178, japanese:'置き方', reading:'おきかた', indonesian:'CARA MELETAKAN', category:'第１章', chapter:'第１章'},
+  {id:179, japanese:'置く', reading:'おく', indonesian:'MELETAKAN', category:'第１章', chapter:'第１章'},
+  {id:180, japanese:'習慣', reading:'しゅうかん', indonesian:'KEBIASAAN', category:'第１章', chapter:'第１章'},
+  {id:181, japanese:'考える', reading:'かんがえる', indonesian:'MEMIKIRKAN', category:'第１章', chapter:'第１章'},
+  {id:182, japanese:'脇見運転', reading:'わきみうんてん', indonesian:'MENGEMUDI SAMBIL MELIHAT ARAH LAIN', category:'第１章', chapter:'第１章'},
+  {id:183, japanese:'視界', reading:'しかい', indonesian:'PANDANGAN', category:'第１章', chapter:'第１章'},
+  {id:184, japanese:'踏む', reading:'ふむ', indonesian:'MENGINJAK', category:'第１章', chapter:'第１章'},
+  {id:185, japanese:'邪魔', reading:'じゃま', indonesian:'GANGGUAN', category:'第１章', chapter:'第１章'},
+  {id:186, japanese:'重大な事故', reading:'じゅうだいなじこ', indonesian:'KECELAKAAN DASAR', category:'第１章', chapter:'第１章'},
+  {id:187, japanese:'乱暴', reading:'らんぼう', indonesian:'CEROBOH', category:'第１章', chapter:'第１章'},
+  {id:188, japanese:'広告塔', reading:'こうこくとう', indonesian:'MEDIA IKLAN', category:'第１章', chapter:'第１章'},
+  {id:189, japanese:'意識', reading:'いしき', indonesian:'KESADARAN', category:'第１章', chapter:'第１章'},
+  {id:190, japanese:'宣伝', reading:'せんでん', indonesian:'PROMOSI', category:'第１章', chapter:'第１章'},
+  {id:191, japanese:'活動', reading:'かつどう', indonesian:'AKTIVITAS', category:'第１章', chapter:'第１章'},
+  {id:192, japanese:'薄れる', reading:'うすれる', indonesian:'MELEMAH/MEMUDAR', category:'第１章', chapter:'第１章'},
+  {id:193, japanese:'基本動作', reading:'きほんどうさ', indonesian:'GERAKAN DASAR/TINDAKAN DASAR', category:'第１章', chapter:'第１章'},
+  {id:194, japanese:'必要', reading:'ひつよう', indonesian:'DIPERLUKAN/PENTING', category:'第１章', chapter:'第１章'},
+  {id:195, japanese:'応じる', reading:'おうじる', indonesian:'MENYESUAIKAN/MERESPONS', category:'第１章', chapter:'第１章'},
+  {id:196, japanese:'慎重さ', reading:'しんちょうさ', indonesian:'KEHATI-HATIAN', category:'第１章', chapter:'第１章'},
+  {id:197, japanese:'慣れる', reading:'なれる', indonesian:'TERBIASA', category:'第１章', chapter:'第１章'},
+  {id:198, japanese:'油断', reading:'ゆだん', indonesian:'KELALAIAN', category:'第１章', chapter:'第１章'},
+  {id:199, japanese:'特性', reading:'とくせい', indonesian:'KARAKTERISTIK/SIFAT KHUSUS', category:'第１章', chapter:'第１章'},
+  {id:200, japanese:'緊張感', reading:'きんちょうかん', indonesian:'RASA TEGANG/KEKHAWATIRAN', category:'第１章', chapter:'第１章'},
+  {id:201, japanese:'習得', reading:'しゅうとく', indonesian:'BELAJAR DAN MENGUASAI', category:'第１章', chapter:'第１章'},
+  {id:202, japanese:'落とし穴', reading:'おとしあな', indonesian:'PERANGKAP/JEBAKAN', category:'第１章', chapter:'第１章'},
+  {id:203, japanese:'身につける', reading:'みにつける', indonesian:'MEMPEROLEH/MEMPELAJARI', category:'第１章', chapter:'第１章'},
+  {id:204, japanese:'運転技能', reading:'うんてんぎのう', indonesian:'KETERAMPILAN MENGEMUDI', category:'第１章', chapter:'第１章'},
+  {id:205, japanese:'頃', reading:'ころ', indonesian:'WAKTU/SAAT', category:'第１章', chapter:'第１章'},
+  {id:206, japanese:'体調', reading:'たいちょう', indonesian:'KODISI TUBUH', category:'第１章', chapter:'第１章'},
+  {id:207, japanese:'作業', reading:'さぎょう', indonesian:'PEKERJAAN/AKTIFITAS', category:'第１章', chapter:'第１章'},
+  {id:208, japanese:'健康', reading:'けんこう', indonesian:'KESEHATAN', category:'第１章', chapter:'第１章'},
+  {id:209, japanese:'健康管理の大切さ', reading:'けんこうかんりのたいせつさ', indonesian:'PENTINGNYA MENJAGA KESEHATAN', category:'第１章', chapter:'第１章'},
+  {id:210, japanese:'冷静', reading:'れいせい', indonesian:'TENANG', category:'第１章', chapter:'第１章'},
+  {id:211, japanese:'判断', reading:'はんだん', indonesian:'PENILAIAN/PENGAMBILAN KEPUTUSAN', category:'第１章', chapter:'第１章'},
+  {id:212, japanese:'変える', reading:'かえる', indonesian:'MENGUBAH', category:'第１章', chapter:'第１章'},
+  {id:213, japanese:'姿勢', reading:'しせい', indonesian:'POSTUR TUBUH', category:'第１章', chapter:'第１章'},
+  {id:214, japanese:'座り続ける', reading:'すわりつづける', indonesian:'DUDUK TERUS MENERUS', category:'第１章', chapter:'第１章'},
+  {id:215, japanese:'心身', reading:'しんしん', indonesian:'PIKIRAN DAN TUBUH', category:'第１章', chapter:'第１章'},
+  {id:216, japanese:'条件', reading:'じょうけん', indonesian:'SYARAT/KETENTUAN', category:'第１章', chapter:'第１章'},
+  {id:217, japanese:'欠かせない', reading:'かかせない', indonesian:'TIDAK BOLEH DIABAIKAN', category:'第１章', chapter:'第１章'},
+  {id:218, japanese:'特徴', reading:'とくちょう', indonesian:'KARAKTERISTIK', category:'第１章', chapter:'第１章'},
+  {id:219, japanese:'状態', reading:'じょうたい', indonesian:'KONDISI', category:'第１章', chapter:'第１章'},
+  {id:220, japanese:'管理', reading:'かんり', indonesian:'PENGELOLAAN/MANAJEMEN', category:'第１章', chapter:'第１章'},
+  {id:221, japanese:'適切', reading:'てきせつ', indonesian:'TEPAT/SESUAI', category:'第１章', chapter:'第１章'},
+  {id:222, japanese:'バランス', reading:'ばらんす', indonesian:'KESEIMBANGAN', category:'第１章', chapter:'第１章'},
+  {id:223, japanese:'やすらぎ', reading:'やすらぎ', indonesian:'KETENANGAN', category:'第１章', chapter:'第１章'},
+  {id:224, japanese:'ゆとり', reading:'ゆとり', indonesian:'KELONGGARAN / WAKTU SANTAI', category:'第１章', chapter:'第１章'},
+  {id:225, japanese:'リフレッシュ', reading:'りふれっしゅ', indonesian:'PENYEGARAN', category:'第１章', chapter:'第１章'},
+  {id:226, japanese:'不規則', reading:'ふきそく', indonesian:'TIDAK TERATUR', category:'第１章', chapter:'第１章'},
+  {id:227, japanese:'休日', reading:'きゅうじつ', indonesian:'HARI LIBUR', category:'第１章', chapter:'第１章'},
+  {id:228, japanese:'休養', reading:'きゅうよう', indonesian:'ISTIRAHAT', category:'第１章', chapter:'第１章'},
+  {id:229, japanese:'出発', reading:'しゅっぱつ', indonesian:'KEBERANGKATAN', category:'第１章', chapter:'第１章'},
+  {id:230, japanese:'十分', reading:'じゅうぶん', indonesian:'CUKUP', category:'第１章', chapter:'第１章'},
+  {id:231, japanese:'場所', reading:'ばしょ', indonesian:'TEMPAT', category:'第１章', chapter:'第１章'},
+  {id:232, japanese:'宿泊', reading:'しゅくはく', indonesian:'TEMPAT MENGINAP', category:'第１章', chapter:'第１章'},
+  {id:233, japanese:'心', reading:'こころ', indonesian:'PIKIRAN / HATI', category:'第１章', chapter:'第１章'},
+  {id:234, japanese:'心がける', reading:'こころがける', indonesian:'BERUSAHA / MEMPERHATIKAN', category:'第１章', chapter:'第１章'},
+  {id:235, japanese:'日常生活', reading:'にちじょうせいかつ', indonesian:'KEHIDUPAN SEHARI HARI', category:'第１章', chapter:'第１章'},
+  {id:236, japanese:'早朝', reading:'そうちょう', indonesian:'DINI HARI', category:'第１章', chapter:'第１章'},
+  {id:237, japanese:'残る', reading:'のこる', indonesian:'TERSISA', category:'第１章', chapter:'第１章'},
+  {id:238, japanese:'気分', reading:'きぶん', indonesian:'SUASANA HATI', category:'第１章', chapter:'第１章'},
+  {id:239, japanese:'注意点', reading:'ちゅういてん', indonesian:'HAL-HAL YANG PERLU DIPERHATIKAN', category:'第１章', chapter:'第１章'},
+  {id:240, japanese:'深夜', reading:'しんや', indonesian:'LARUT MALAM', category:'第１章', chapter:'第１章'},
+  {id:241, japanese:'生活', reading:'せいかつ', indonesian:'KEHIDUPAN', category:'第１章', chapter:'第１章'},
+  {id:242, japanese:'疲れ', reading:'つかれ', indonesian:'KELELAHAN', category:'第１章', chapter:'第１章'},
+  {id:243, japanese:'睡眠', reading:'すいみん', indonesian:'TIDUR', category:'第１章', chapter:'第１章'},
+  {id:244, japanese:'良い', reading:'よい', indonesian:'BAIK', category:'第１章', chapter:'第１章'},
+  {id:245, japanese:'転換', reading:'てんかん', indonesian:'PERUBAHAN', category:'第１章', chapter:'第１章'},
+  {id:246, japanese:'軽い', reading:'かるい', indonesian:'RINGAN', category:'第１章', chapter:'第１章'},
+  {id:247, japanese:'運動', reading:'うんどう', indonesian:'OLAHRAGA', category:'第１章', chapter:'第１章'},
+  {id:248, japanese:'運行', reading:'うんこう', indonesian:'OPERASIONAL (MISALNYA KENDARAAN)', category:'第１章', chapter:'第１章'},
+  {id:249, japanese:'食事', reading:'しょくじ', indonesian:'MAKANAN', category:'第１章', chapter:'第１章'},
+  {id:250, japanese:'二日酔い', reading:'ふつかよい', indonesian:'MABUK HARI KEDUA', category:'第１章', chapter:'第１章'},
+  {id:251, japanese:'停止', reading:'ていし', indonesian:'PENANGGUHAN', category:'第１章', chapter:'第１章'},
+  {id:252, japanese:'処分', reading:'しょぶん', indonesian:'SANKSI', category:'第１章', chapter:'第１章'},
+  {id:253, japanese:'刑務所', reading:'けいむしょ', indonesian:'PENJARA', category:'第１章', chapter:'第１章'},
+  {id:254, japanese:'危険な', reading:'きけんな', indonesian:'BERBAHAYA', category:'第１章', chapter:'第１章'},
+  {id:255, japanese:'取消し', reading:'とりけし', indonesian:'PENCABUTAN', category:'第１章', chapter:'第１章'},
+  {id:256, japanese:'影響', reading:'えいきょう', indonesian:'PENGARUH', category:'第１章', chapter:'第１章'},
+  {id:257, japanese:'影響が残っている', reading:'えいきょうがのこっている', indonesian:'MASIH ADA PENGARUH', category:'第１章', chapter:'第１章'},
+  {id:258, japanese:'役所', reading:'やくしょ', indonesian:'KANTOR PEMERINTAH / PIHAK BERWENANG', category:'第１章', chapter:'第１章'},
+  {id:259, japanese:'時間経過', reading:'じかんけいか', indonesian:'WAKTU BERLALU', category:'第１章', chapter:'第１章'},
+  {id:260, japanese:'死亡', reading:'しぼう', indonesian:'KEMATIAN', category:'第１章', chapter:'第１章'},
+  {id:261, japanese:'犯罪', reading:'はんざい', indonesian:'KEJAHATAN / TINDAKAN KRIMINAL', category:'第１章', chapter:'第１章'},
+  {id:262, japanese:'禁止', reading:'きんし', indonesian:'LARANGAN', category:'第１章', chapter:'第１章'},
+  {id:263, japanese:'絶対', reading:'ぜったい', indonesian:'SAMA SEKALI / MUTLAK', category:'第１章', chapter:'第１章'},
+  {id:264, japanese:'緊急', reading:'きんきゅう', indonesian:'MENDESAK', category:'第１章', chapter:'第１章'},
+  {id:265, japanese:'罰せられる', reading:'ばっせられる', indonesian:'DIHUKUM', category:'第１章', chapter:'第１章'},
+  {id:266, japanese:'罰則', reading:'ばっそく', indonesian:'HUKUMAN', category:'第１章', chapter:'第１章'},
+  {id:267, japanese:'罰金', reading:'ばっきん', indonesian:'DENDA', category:'第１章', chapter:'第１章'},
+  {id:268, japanese:'行為', reading:'こうい', indonesian:'PERBUATAN / TINDAKAN', category:'第１章', chapter:'第１章'},
+  {id:269, japanese:'運転免許', reading:'うんてんめんきょ', indonesian:'SURAT IZIN MENGEMUDI', category:'第１章', chapter:'第１章'},
+  {id:270, japanese:'重大事故', reading:'じゅうだいじこ', indonesian:'KECELAKAAN BESAR', category:'第１章', chapter:'第１章'},
+  {id:271, japanese:'飲酒運転', reading:'いんしゅううんてん', indonesian:'MENGEMUDI DALAM KEADAAN MABUK', category:'第１章', chapter:'第１章'},
+  {id:272, japanese:'トレーラ', reading:'とれーら', indonesian:'TRAILER', category:'第１章', chapter:'第１章'},
+  {id:273, japanese:'中型トラック', reading:'ちゅうがたトラック', indonesian:'TRUK UKURAN SEDANG', category:'第１章', chapter:'第１章'},
+  {id:274, japanese:'制限速度', reading:'せいげんそくど', indonesian:'KECEPATAN YANG DIBATASI', category:'第１章', chapter:'第１章'},
+  {id:275, japanese:'大型トラック', reading:'おおがたトラック', indonesian:'TRUK UKURAN BESAR', category:'第１章', chapter:'第１章'},
+  {id:276, japanese:'指定', reading:'してい', indonesian:'PENETAPAN / PENUNJUKAN', category:'第１章', chapter:'第１章'},
+  {id:277, japanese:'時速', reading:'じそく', indonesian:'KECEPATAN PER JAM', category:'第１章', chapter:'第１章'},
+  {id:278, japanese:'普通トラック', reading:'ふつうトラック', indonesian:'TRUK BIASA', category:'第１章', chapter:'第１章'},
+  {id:279, japanese:'最大積載', reading:'さいだいせきさい', indonesian:'KAPASITAS MAKSIMUM', category:'第１章', chapter:'第１章'},
+  {id:280, japanese:'最高速度', reading:'さいこうそくど', indonesian:'KECEPATAN MAKSIMUM', category:'第１章', chapter:'第１章'},
+  {id:281, japanese:'未満', reading:'みほん', indonesian:'KURANG DARI', category:'第１章', chapter:'第１章'},
+  {id:282, japanese:'標識', reading:'ひょうしき', indonesian:'RAMBU', category:'第１章', chapter:'第１章'},
+  {id:283, japanese:'法定速度', reading:'ほうていそくど', indonesian:'KECEPATAN YANG DITENTUKAN OLEH HUKUM', category:'第１章', chapter:'第１章'},
+  {id:284, japanese:'種類', reading:'しゅるい', indonesian:'JENIS', category:'第１章', chapter:'第１章'},
+  {id:285, japanese:'積載量', reading:'せきさいりょう', indonesian:'KAPASITAS MUATAN', category:'第１章', chapter:'第１章'},
+  {id:286, japanese:'規制速度', reading:'きせいそくど', indonesian:'KECEPATAN YANG DIATUR', category:'第１章', chapter:'第１章'},
+  {id:287, japanese:'車両総重量', reading:'しゃりょうそうじゅうりょう', indonesian:'BERAT TOTAL KENDARAAN', category:'第１章', chapter:'第１章'},
+  {id:288, japanese:'重量', reading:'じゅうりょう', indonesian:'BERAT', category:'第１章', chapter:'第１章'},
+  {id:289, japanese:'高速自動車国道', reading:'こうそくじどうしゃこくどう', indonesian:'JALAN TOL NASIONAL', category:'第１章', chapter:'第１章'},
+  {id:290, japanese:'おそれ', reading:'おそれ', indonesian:'RISIKO', category:'第１章', chapter:'第１章'},
+  {id:291, japanese:'強風', reading:'きょうふう', indonesian:'ANGIN KENCANG', category:'第１章', chapter:'第１章'},
+  {id:292, japanese:'感覚', reading:'かんかく', indonesian:'PERSEPSI', category:'第１章', chapter:'第１章'},
+  {id:293, japanese:'時速', reading:'じそく', indonesian:'KECEPATAN PER JAM', category:'第１章', chapter:'第１章'},
+  {id:294, japanese:'標識', reading:'ひょうしき', indonesian:'RAMBU', category:'第１章', chapter:'第１章'},
+  {id:295, japanese:'自動車専用道路', reading:'じどうしゃせんようどうろ', indonesian:'JALAN KHUSUS KENDARAAN BERMOTOR', category:'第１章', chapter:'第１章'},
+  {id:296, japanese:'走行', reading:'そうこう', indonesian:'BERKENDARA', category:'第１章', chapter:'第１章'},
+  {id:297, japanese:'速度違反', reading:'そくどいはん', indonesian:'PELANGGARAN KECEPATAN', category:'第１章', chapter:'第１章'},
+  {id:298, japanese:'雨や雪', reading:'あめやゆき', indonesian:'HUJAN DAN SALJU', category:'第１章', chapter:'第１章'},
+  {id:299, japanese:'高速道路', reading:'こうそくどうろ', indonesian:'JALAN TOL', category:'第１章', chapter:'第１章'},
+  {id:300, japanese:'バックミラー', reading:'ばっくみらー', indonesian:'KACA SPION', category:'第１章', chapter:'第１章'},
+  {id:301, japanese:'中央', reading:'ちゅうおう', indonesian:'TENGAH', category:'第１章', chapter:'第１章'},
+  {id:302, japanese:'中央線', reading:'ちゅうおうせん', indonesian:'GARIS TENGAH', category:'第１章', chapter:'第１章'},
+  {id:303, japanese:'交差点', reading:'こうさてん', indonesian:'PERSIMPANGAN', category:'第１章', chapter:'第１章'},
+  {id:304, japanese:'交差点内', reading:'こうさてんない', indonesian:'DALAM PERSIMPANGAN', category:'第１章', chapter:'第１章'},
+  {id:305, japanese:'余裕', reading:'よゆう', indonesian:'KELONGGARAN', category:'第１章', chapter:'第１章'},
+  {id:306, japanese:'停止', reading:'ていし', indonesian:'BERHENTI', category:'第１章', chapter:'第１章'},
+  {id:307, japanese:'優先', reading:'ゆうせん', indonesian:'PRIORITAS', category:'第１章', chapter:'第１章'},
+  {id:308, japanese:'右折', reading:'うせつ', indonesian:'BELOK KANAN', category:'第１章', chapter:'第１章'},
+  {id:309, japanese:'合図', reading:'あいず', indonesian:'ISYARAT', category:'第１章', chapter:'第１章'},
+  {id:310, japanese:'地点', reading:'ちてん', indonesian:'TITIK', category:'第１章', chapter:'第１章'},
+  {id:311, japanese:'安全速度', reading:'あんぜんそくど', indonesian:'KECEPATAN AMAN', category:'第１章', chapter:'第１章'},
+  {id:312, japanese:'左折', reading:'させつ', indonesian:'BELOK KIRI', category:'第１章', chapter:'第１章'},
+  {id:313, japanese:'後退', reading:'こうたい', indonesian:'MUNDUR', category:'第１章', chapter:'第１章'},
+  {id:314, japanese:'徐行', reading:'じょこう', indonesian:'MELAJU PERLAHAN', category:'第１章', chapter:'第１章'},
+  {id:315, japanese:'横断歩道', reading:'おうだんほどう', indonesian:'ZEBRA CROSS', category:'第１章', chapter:'第１章'},
+  {id:316, japanese:'直進車', reading:'ちょくしんしゃ', indonesian:'KENDARAAN YANG BERGERAK LURUS', category:'第１章', chapter:'第１章'},
+  {id:317, japanese:'確認', reading:'かくにん', indonesian:'KONFIRMASI', category:'第１章', chapter:'第１章'},
+  {id:318, japanese:'転回', reading:'てんかい', indonesian:'PUTAR BALIK', category:'第１章', chapter:'第１章'},
+  {id:319, japanese:'通行', reading:'つうこう', indonesian:'LALU LINTAS', category:'第１章', chapter:'第１章'},
+  {id:320, japanese:'進路変更', reading:'しんろへんこう', indonesian:'PERUBAHAN JALUR', category:'第１章', chapter:'第１章'},
+  {id:321, japanese:'信号機', reading:'しんごうき', indonesian:'LAMPU LALU LINTAS', category:'第１章', chapter:'第１章'},
+  {id:322, japanese:'優先道路', reading:'ゆうせんどうろ', indonesian:'JALAN PRIORITAS', category:'第１章', chapter:'第１章'},
+  {id:323, japanese:'妨げる', reading:'さまたげる', indonesian:'MENGHALANGI', category:'第１章', chapter:'第１章'},
+  {id:324, japanese:'安全', reading:'あんぜん', indonesian:'KESELAMATAN', category:'第１章', chapter:'第１章'},
+  {id:325, japanese:'左折車', reading:'させつしゃ', indonesian:'KENDARAAN YANG BELOK KIRI', category:'第１章', chapter:'第１章'},
+  {id:326, japanese:'広い', reading:'ひろい', indonesian:'LEBAR', category:'第１章', chapter:'第１章'},
+  {id:327, japanese:'待つ', reading:'まつ', indonesian:'MENUNGGU', category:'第１章', chapter:'第１章'},
+  {id:328, japanese:'接近', reading:'せっきん', indonesian:'MENDEKAT', category:'第１章', chapter:'第１章'},
+  {id:329, japanese:'明らか', reading:'あきらか', indonesian:'JELAS', category:'第１章', chapter:'第１章'},
+  {id:330, japanese:'直進車', reading:'ちょくしんしゃ', indonesian:'KENDARAAN YANG BERGERAK LURUS', category:'第１章', chapter:'第１章'},
+  {id:331, japanese:'見える', reading:'みえる', indonesian:'TERLIHAT', category:'第１章', chapter:'第１章'},
+  {id:332, japanese:'通行', reading:'つつうこう', indonesian:'LALU LINTAS', category:'第１章', chapter:'第１章'},
+  {id:333, japanese:'通過', reading:'つうか', indonesian:'MELINTAS', category:'第１章', chapter:'第１章'},
+  {id:334, japanese:'進行', reading:'しんこう', indonesian:'PERGERAKAN', category:'第１章', chapter:'第１章'},
+  {id:335, japanese:'道幅', reading:'みちはば', indonesian:'LEBAR JALAN', category:'第１章', chapter:'第１章'},
+  {id:336, japanese:'センターライン', reading:'せんたーらいん', indonesian:'GARIS TENGAH (JALAN)', category:'第１章', chapter:'第１章'},
+  {id:337, japanese:'優先道路', reading:'ゆうせんどうろ', indonesian:'JALAN PRIORITAS', category:'第１章', chapter:'第１章'},
+  {id:338, japanese:'優先道路を示す標識', reading:'ゆうせんどうろをしめすひょうしき', indonesian:'RAMBU YANG MENUNJUKKAN JALAN PRIORITAS', category:'第１章', chapter:'第１章'},
+  {id:339, japanese:'表示', reading:'ひょうじ', indonesian:'TANDA', category:'第１章', chapter:'第１章'},
+  {id:340, japanese:'積卸', reading:'つみおろし', indonesian:'BONGKAR MUAT', category:'第１章', chapter:'第１章'},
+  {id:341, japanese:'道路工事', reading:'どうろこうじ', indonesian:'PROYEK PERBAIKAN JALAN', category:'第１章', chapter:'第１章'},
+  {id:342, japanese:'区域', reading:'くいき', indonesian:'AREA', category:'第１章', chapter:'第１章'},
+  {id:343, japanese:'指定消防水利', reading:'していしょうぼうすいり', indonesian:'SUMBER AIR UNTUK PEMADAM KEBAKARAN', category:'第１章', chapter:'第１章'},
+  {id:344, japanese:'路側帯', reading:'ろくそくたい', indonesian:'JALUR PINGGIR JALAN', category:'第１章', chapter:'第１章'},
+  {id:345, japanese:'幅寄せ', reading:'はばよせ', indonesian:'PENYESUAIAN LEBAR', category:'第１章', chapter:'第１章'},
+  {id:346, japanese:'強引に', reading:'ごういんに', indonesian:'PEMAKSAAN', category:'第１章', chapter:'第１章'},
+  {id:347, japanese:'道路脇の看板や工作物', reading:'どうろわきのかんばんやこうさくぶつ', indonesian:'PAPAN NAMA DAN BANGUNAN DI PINGGIR JALAN', category:'第１章', chapter:'第１章'},
+  {id:348, japanese:'必要最小限', reading:'ひつようさいしょうげん', indonesian:'JUMLAH MINIMUM YANG DIPERLUKAN', category:'第１章', chapter:'第１章'},
+  {id:349, japanese:'周囲', reading:'しゅうい', indonesian:'GARIS KELILING', category:'第１章', chapter:'第１章'},
+  {id:350, japanese:'時速', reading:'じそく', indonesian:'KECEPATAN PER JAM', category:'第１章', chapter:'第１章'},
+  {id:351, japanese:'腰ヒモ', reading:'こしひも', indonesian:'TALI PINGGANG', category:'第１章', chapter:'第１章'},
+  {id:352, japanese:'選択', reading:'せんたく', indonesian:'PILIHAN', category:'第１章', chapter:'第１章'},
+  {id:353, japanese:'到着時間', reading:'とうちゃくじかん', indonesian:'WAKTU TEMPUH', category:'第１章', chapter:'第１章'},
+  {id:354, japanese:'経済運転', reading:'けいざいうんてん', indonesian:'MENGEMUDI (BERKENDARA) SECARA EKONOMIS', category:'第１章', chapter:'第１章'},
+  {id:355, japanese:'重要', reading:'じゅうよう', indonesian:'PENTING', category:'第１章', chapter:'第１章'},
+  {id:356, japanese:'各都道府県警', reading:'かくとどうふけん', indonesian:'KANTOR POLISI SETIAP WILAYAH', category:'第１章', chapter:'第１章'},
+  {id:357, japanese:'交通事故マップ', reading:'こうつうじこまっぷ', indonesian:'PETA DIMANA KECELAKAAN LALU LINTAS TERJADI', category:'第１章', chapter:'第１章'},
+  {id:358, japanese:'事故危険箇所検索マップ', reading:'じこきけんかしょけんさくまっぷ', indonesian:'PETA TEMPAT BERBAHAYA', category:'第１章', chapter:'第１章'},
+  {id:359, japanese:'場面', reading:'ばめん', indonesian:'KONDISI', category:'第１章', chapter:'第１章'},
+  {id:360, japanese:'確保', reading:'かくほ', indonesian:'KEPASTIAN', category:'第１章', chapter:'第１章'},
+  {id:361, japanese:'冠水', reading:'かんすい', indonesian:'TERGENANG', category:'第１章', chapter:'第１章'},
+  {id:362, japanese:'駐車', reading:'ちゅうちゃ', indonesian:'PARKIR', category:'第１章', chapter:'第１章'},
+  {id:363, japanese:'停車', reading:'ていしゃ', indonesian:'NGETEM', category:'第１章', chapter:'第１章'},
+  {id:364, japanese:'余地がない', reading:'よちがない', indonesian:'TIDAK ADA RUANG', category:'第１章', chapter:'第１章'},
+  {id:365, japanese:'標識', reading:'ひょうしき', indonesian:'PETUNJUK', category:'第１章', chapter:'第１章'},
+  {id:366, japanese:'駐停車禁止場所', reading:'ちゅうていしゃきんしばしょ', indonesian:'AREA DILARANG PARKIR', category:'第１章', chapter:'第１章'},
+  {id:367, japanese:'頂上付近', reading:'ちょうじょうふきん', indonesian:'AREA SEKITAR PUNCAK TANJAKAN', category:'第１章', chapter:'第１章'},
+  {id:368, japanese:'急な坂', reading:'きゅうなさか', indonesian:'DAKIAN CURAM', category:'第１章', chapter:'第１章'},
+  {id:369, japanese:'端', reading:'はし', indonesian:'UJUNG', category:'第１章', chapter:'第１章'},
+  {id:370, japanese:'前後', reading:'ぜんご', indonesian:'SEBELUM DAN SESUDAH', category:'第１章', chapter:'第１章'},
+  {id:371, japanese:'安全地帯', reading:'あんぜんちたい', indonesian:'ZONA AMAN', category:'第１章', chapter:'第１章'},
+  {id:372, japanese:'路面電車', reading:'ろめんでんしゃ', indonesian:'TREM (KERETA YANG MELAJU DI JALAN RAYA)', category:'第１章', chapter:'第１章'},
+  {id:373, japanese:'停留所', reading:'ていりゅうじょ', indonesian:'HALTE', category:'第１章', chapter:'第１章'},
+  {id:374, japanese:'標示板', reading:'ひょうじばん', indonesian:'PAPAN TANDA', category:'第１章', chapter:'第１章'},
+  {id:375, japanese:'駐車禁止場所', reading:'ちゅうしゃきんしばしょ', indonesian:'AREA DILARANG PARKIR', category:'第１章', chapter:'第１章'},
+  {id:376, japanese:'火災報知器', reading:'かさいほうちき', indonesian:'ALARM KEBAKARAN', category:'第１章', chapter:'第１章'},
+  {id:377, japanese:'消防用機械器具', reading:'しょうぼうようきかいきぐ', indonesian:'PERALATAN PEMADAM KEBAKARAN', category:'第１章', chapter:'第１章'},
+  {id:378, japanese:'消防用防火水そう', reading:'しょうぼうようぼうかすいそう', indonesian:'SALURAN AIR UNTUK PEMADAMAN KEBAKARAN', category:'第１章', chapter:'第１章'},
+  {id:379, japanese:'消化せん', reading:'しょうかせん', indonesian:'MESIN DAN PERALATAN PEMADAMAN KEBAKARAN', category:'第１章', chapter:'第１章'},
+  {id:380, japanese:'危険防止', reading:'きけんぼうし', indonesian:'PENCEGAHAN BAHAYA', category:'第１章', chapter:'第１章'},
+  {id:381, japanese:'故障', reading:'こしょう', indonesian:'KEGAGALAN PEMAKAIAN', category:'第１章', chapter:'第１章'},
+  {id:382, japanese:'除いて', reading:'のぞいて', indonesian:'KECUALI', category:'第１章', chapter:'第１章'},
+  {id:383, japanese:'輪止め', reading:'わどめ', indonesian:'RODA BERHENTI (MACET)', category:'第１章', chapter:'第１章'},
+  {id:384, japanese:'実際には', reading:'じっさいには', indonesian:'NYATANYA', category:'第１章', chapter:'第１章'},
+  {id:385, japanese:'習慣', reading:'しゅうかん', indonesian:'KEBIASAAN', category:'第１章', chapter:'第１章'},
+  {id:386, japanese:'勝手に', reading:'かってに', indonesian:'TANPA IZIN', category:'第１章', chapter:'第１章'},
+  {id:387, japanese:'防ぎましょう', reading:'ふせぎましょう', indonesian:'MARI KITA CEGAH HAL ITU', category:'第１章', chapter:'第１章'},
+  {id:388, japanese:'実線', reading:'じっせん', indonesian:'GARIS PADAT', category:'第１章', chapter:'第１章'},
+  {id:389, japanese:'歩行者用路側帯', reading:'ほこうしゃようろそくたい', indonesian:'BAHU PEJALAN KAKI', category:'第１章', chapter:'第１章'},
+  {id:390, japanese:'破線', reading:'はせん', indonesian:'GARIS PUTUS-PUTUS', category:'第１章', chapter:'第１章'},
+  {id:391, japanese:'駐停車禁止路側帯', reading:'ちゅうていしゃきんじろそくたい', indonesian:'DILARANG PARKIR DI PINGGIR JALAN', category:'第１章', chapter:'第１章'},
+  {id:392, japanese:'室内灯', reading:'しつないとう', indonesian:'LAMPU INTERIOR', category:'第１章', chapter:'第１章'},
+  {id:393, japanese:'運転マナーの基本', reading:'うんてんまなーのきほん', indonesian:'ETIKA DASAR BERKENDARA (MENGEMUDI)', category:'第１章', chapter:'第１章'},
+  {id:394, japanese:'事業用', reading:'じぎょうよう', indonesian:'UNTUK PENGGGUNAAN BISNIS', category:'第１章', chapter:'第１章'},
+  {id:395, japanese:'車体', reading:'しゃたい', indonesian:'TUBUH MOBIL', category:'第１章', chapter:'第１章'},
+  {id:396, japanese:'感じる', reading:'かんじる', indonesian:'MERASA', category:'第１章', chapter:'第１章'},
+  {id:397, japanese:'幅寄せ', reading:'はばよせ', indonesian:'PENYESUAIAN LEBAR', category:'第１章', chapter:'第１章'},
+  {id:398, japanese:'妨害', reading:'ぼうがい', indonesian:'GANGGUAN', category:'第１章', chapter:'第１章'},
+  {id:399, japanese:'広告塔', reading:'こうこくとう', indonesian:'ORANG-ORANG ATAU BARANG-BARANG SEPERTI ADPERTENSI', category:'第１章', chapter:'第１章'},
+  {id:400, japanese:'商品名', reading:'しょうひんめい', indonesian:'NAMA PRODUK', category:'第１章', chapter:'第１章'},
+  {id:401, japanese:'運送業界', reading:'うんそうぎょうかい', indonesian:'INDUSTRI TRANSPORTASI', category:'第１章', chapter:'第１章'},
+  {id:402, japanese:'宣伝効果', reading:'せんでんこうか', indonesian:'EFEK PROMOSI', category:'第１章', chapter:'第１章'},
+  {id:403, japanese:'不安感', reading:'ふあんかん', indonesian:'KECEMASAN', category:'第１章', chapter:'第１章'},
+  {id:404, japanese:'義務', reading:'ぎむ', indonesian:'KEHARUSAN', category:'第１章', chapter:'第１章'},
+  {id:405, japanese:'責任', reading:'せきにん', indonesian:'PERTANGGUNGJAWABAN', category:'第１章', chapter:'第１章'},
+  {id:406, japanese:'意識', reading:'いしき', indonesian:'KESADARAN', category:'第１章', chapter:'第１章'},
+  {id:407, japanese:'嫌がらせ', reading:'いやがらせ', indonesian:'GANGGUAN', category:'第１章', chapter:'第１章'},
+  {id:408, japanese:'立場', reading:'たちば', indonesian:'POSISI', category:'第１章', chapter:'第１章'},
+  {id:409, japanese:'対向車', reading:'たいこうしゃ', indonesian:'MOBIL DARI LAWAN ARAH', category:'第１章', chapter:'第１章'},
+  {id:410, japanese:'接触', reading:'せっしょく', indonesian:'MENJAMAH', category:'第１章', chapter:'第１章'},
+  {id:411, japanese:'燃費消費量', reading:'ねんぴしょうひりょう', indonesian:'KONSUMSI BAHAN BAKAR', category:'第１章', chapter:'第１章'},
+  {id:412, japanese:'二酸化炭素', reading:'にさんかたんそ', indonesian:'KARBONDIOKSIDA', category:'第１章', chapter:'第１章'},
+  {id:413, japanese:'排出量', reading:'はいしゅつりょう', indonesian:'EMISI', category:'第１章', chapter:'第１章'},
+  {id:414, japanese:'地球温暖化', reading:'ちきゅうおんだんか', indonesian:'PEMANASAN GLOBAL', category:'第１章', chapter:'第１章'},
+  {id:415, japanese:'抑制', reading:'よくせい', indonesian:'PENGEKANGAN', category:'第１章', chapter:'第１章'},
+  {id:416, japanese:'環境保全', reading:'かんきょうほぜん', indonesian:'KONSERVASI LINGKUNGAN', category:'第１章', chapter:'第１章'},
+  {id:417, japanese:'交通事故発生', reading:'こうつうじこはっせい', indonesian:'TERJADI KECELAKAAN LALU LINTAS', category:'第１章', chapter:'第１章'},
+  {id:418, japanese:'経費', reading:'けいひ', indonesian:'PENGELUARAN', category:'第１章', chapter:'第１章'},
+  {id:419, japanese:'損耗', reading:'そんもう', indonesian:'KEHILANGAN', category:'第１章', chapter:'第１章'},
+  {id:420, japanese:'修繕費', reading:'しゅうぜんひ', indonesian:'BIAYA PERBAIKAN', category:'第１章', chapter:'第１章'},
+  {id:421, japanese:'定速走行の励行', reading:'ていそくそうこうのれいこう', indonesian:'MENERAPKAN MENGEMUDI KECEPATAN KONSTAN (STABIL)', category:'第１章', chapter:'第１章'},
+  {id:422, japanese:'経済速度の遵守', reading:'けいざいそくどのじゅんしゅ', indonesian:'KESESUAIAN DENGAN MENGEMUDI KECEPATAN EKONOMIS', category:'第１章', chapter:'第１章'},
+  {id:423, japanese:'予知運転', reading:'よちうんてん', indonesian:'MENGEMUDI PREDIKTIF', category:'第１章', chapter:'第１章'},
+  {id:424, japanese:'空ぶかし', reading:'からぶかし', indonesian:'KOSONG', category:'第１章', chapter:'第１章'},
+  {id:425, japanese:'エコドライブ', reading:'えこどらいぶ', indonesian:'MENGEMUDI (BERKENDARA) SECARA RAMAH LINGKUNGAN', category:'第１章', chapter:'第１章'},
+  {id:426, japanese:'エンジンの回転数', reading:'えんじんのかいてんすう', indonesian:'KECEPATAN PUTARAN MESIN', category:'第１章', chapter:'第１章'},
+  {id:427, japanese:'デイーゼル車', reading:'でぃーぜるしゃ', indonesian:'MOBIL BEBAHAN BAKAR DIESEL', category:'第１章', chapter:'第１章'},
+  {id:428, japanese:'低回転域', reading:'ていかいてんいき', indonesian:'RENTANG ROTASI RENDAH', category:'第１章', chapter:'第１章'},
+  {id:429, japanese:'円滑', reading:'えんかつ', indonesian:'LANCAR (MULUS)', category:'第１章', chapter:'第１章'},
+  {id:430, japanese:'低速ギア', reading:'ていそくぎあ', indonesian:'GIGI RENDAH', category:'第１章', chapter:'第１章'},
+  {id:431, japanese:'ギアのシフトアップ', reading:'ぎあのしふとアップ', indonesian:'PERPINDAHAN KE GIGI LEBIH TINGGI', category:'第１章', chapter:'第１章'},
+  {id:432, japanese:'高速段のギア', reading:'こうそくだんのぎあ', indonesian:'GIGI KECEPATAN TINGGI', category:'第１章', chapter:'第１章'},
+  {id:433, japanese:'定速走行の励行', reading:'ていそくそうこうのれいこう', indonesian:'BERKENDARA DENGAN KECEPATAN KONSTAN (STABIL)', category:'第１章', chapter:'第１章'},
+  {id:434, japanese:'ひんぱん', reading:'ひんぱん', indonesian:'SERING', category:'第１章', chapter:'第１章'},
+  {id:435, japanese:'踏みかえ', reading:'ふみかえ', indonesian:'PERUBAHAN LANGKAH', category:'第１章', chapter:'第１章'},
+  {id:436, japanese:'波状運転（加減速運転）', reading:'はじょううんてん', indonesian:'BERKENDARA SEPERTI GELOMBANG (KECEPATAN NAIK TURUN)', category:'第１章', chapter:'第１章'},
+  {id:437, japanese:'定速運転', reading:'ていそくうんてん', indonesian:'BERKENDARA DENGAN KECEPATAN KONSTAN', category:'第１章', chapter:'第１章'},
+  {id:438, japanese:'見通して', reading:'みとおして', indonesian:'MELIHAT KE DEPAN', category:'第１章', chapter:'第１章'},
+  {id:439, japanese:'加速・減速', reading:'かそく・げんそく', indonesian:'AKSELERASI (MENAMBAH KECEPATAN)/DESELERASI (MENGURANGI KECEPATAN)', category:'第１章', chapter:'第１章'},
+  {id:440, japanese:'消費', reading:'しょうひんめい', indonesian:'KONSUMSI', category:'第１章', chapter:'第１章'},
+  {id:441, japanese:'惰力', reading:'だりょく', indonesian:'KELEMBAMAM', category:'第１章', chapter:'第１章'},
+  {id:442, japanese:'取り入れて', reading:'とりいれて', indonesian:'MENGGABUNGKAN', category:'第１章', chapter:'第１章'},
+  {id:443, japanese:'クラッチを切る', reading:'くらっちをきる', indonesian:'LEPASKAN KOPLING', category:'第１章', chapter:'第１章'},
+  {id:444, japanese:'アイドリング状態', reading:'あいどりんぐじょうたい', indonesian:'KONDISI IDLING (BERHENTI)', category:'第１章', chapter:'第１章'},
+  {id:445, japanese:'追越し', reading:'おいこし', indonesian:'MENYALIP', category:'第１章', chapter:'第１章'},
+  {id:446, japanese:'アクセルオフ', reading:'あくせるおふ', indonesian:'AKSELERATOR MATI', category:'第１章', chapter:'第１章'},
+  {id:447, japanese:'不必要な', reading:'ふひつような', indonesian:'TIDAK PERLU', category:'第１章', chapter:'第１章'},
+  {id:448, japanese:'無駄づかい', reading:'むだづかい', indonesian:'PEMBOROSAN', category:'第１章', chapter:'第１章'},
+  {id:449, japanese:'クセ', reading:'くせ', indonesian:'KEBIASAAN', category:'第１章', chapter:'第１章'},
+  {id:450, japanese:'意識しないまま', reading:'いしきしないまま', indonesian:'TANPA SADAR', category:'第１章', chapter:'第１章'},
+  {id:451, japanese:'騒音', reading:'そうおん', indonesian:'BERISIK/BISING', category:'第１章', chapter:'第１章'},
+  {id:452, japanese:'迷惑行為', reading:'めいわくこうい', indonesian:'GANGGUAN', category:'第１章', chapter:'第１章'},
+  {id:453, japanese:'荷待ち', reading:'にまち', indonesian:'MENUNGGU PENGIRIMAN', category:'第１章', chapter:'第１章'},
+  {id:454, japanese:'腰ひも', reading:'こしひも', indonesian:'TALI PINGGANG', category:'第１章', chapter:'第１章'},
+  {id:455, japanese:'適切', reading:'てきせつ', indonesian:'BENAR/SESUAI', category:'第１章', chapter:'第１章'},
+  {id:456, japanese:'運行経路', reading:'うんこうけいろ', indonesian:'RUTE OPERASIONAL', category:'第１章', chapter:'第１章'},
+  {id:457, japanese:'配慮', reading:'はいりょ', indonesian:'PERTIMBANGAN', category:'第１章', chapter:'第１章'},
+  {id:458, japanese:'考慮', reading:'こうりょ', indonesian:'PERTIMBANGAN', category:'第１章', chapter:'第１章'},
+  {id:459, japanese:'従って', reading:'したがって', indonesian:'OLEH KARENA ITU', category:'第１章', chapter:'第１章'},
+  {id:460, japanese:'各都道府県警', reading:'かくとどうふけんけい', indonesian:'KANTOR POLISI SETIAP WILAYAH', category:'第１章', chapter:'第１章'},
+  {id:461, japanese:'危険箇所', reading:'きけんかしょ', indonesian:'DAERAH BERBAHAYA', category:'第１章', chapter:'第１章'},
+  {id:462, japanese:'検索', reading:'けんさく', indonesian:'MENCARI', category:'第１章', chapter:'第１章'},
+  {id:463, japanese:'活用', reading:'かつよう', indonesian:'MEMANFAATKAN', category:'第１章', chapter:'第１章'},
+  {id:464, japanese:'経路情報', reading:'けいろじょうほう', indonesian:'INFORMASI RUTE', category:'第１章', chapter:'第１章'},
+  {id:465, japanese:'事前把握', reading:'じぜんはあく', indonesian:'MENGETAHUI SEBELUMNYA', category:'第１章', chapter:'第１章'},
+  {id:466, japanese:'危険な場面', reading:'きけんなばめん', indonesian:'KONDISI BERBAHAYA', category:'第１章', chapter:'第１章'},
+  {id:467, japanese:'異常気象時', reading:'いじょうきしょうじ', indonesian:'SAAT CUACA TIDAK NORMAL', category:'第１章', chapter:'第１章'},
+  {id:468, japanese:'確保', reading:'かくほ', indonesian:'MENGAMANKAN', category:'第１章', chapter:'第１章'},
+  {id:469, japanese:'洪水', reading:'こうずい', indonesian:'BANJIR', category:'第１章', chapter:'第１章'},
+  {id:470, japanese:'川沿い', reading:'かわぞい', indonesian:'SEPANJANG SUNGAI', category:'第１章', chapter:'第１章'},
+  {id:471, japanese:'チェーン規制', reading:'チェーンきせい', indonesian:'ATURAN MENGENAI RANTAI', category:'第１章', chapter:'第１章'},
+  {id:472, japanese:'タイヤの跡', reading:'タイヤのあと', indonesian:'JEJAK BAN', category:'第１章', chapter:'第１章'},
+  {id:473, japanese:'仕事の流れ', reading:'しごとのながれ', indonesian:'ALUR KERJA', category:'第１章', chapter:'第１章'},
+  {id:474, japanese:'一般的な', reading:'いっぱんてきな', indonesian:'SECARA UMUM', category:'第１章', chapter:'第１章'},
+  {id:475, japanese:'従って', reading:'したがって', indonesian:'OLEH KARENA ITU', category:'第１章', chapter:'第１章'},
+  {id:476, japanese:'出勤', reading:'しゅっきん', indonesian:'HADIR KERJA', category:'第１章', chapter:'第１章'},
+  {id:477, japanese:'余裕', reading:'よゆう', indonesian:'RUANG', category:'第１章', chapter:'第１章'},
+  {id:478, japanese:'印象', reading:'いんしょう', indonesian:'KESAN', category:'第１章', chapter:'第１章'},
+  {id:479, japanese:'影響', reading:'えいきょう', indonesian:'PENGARUH', category:'第１章', chapter:'第１章'},
+  {id:480, japanese:'管理', reading:'かんり', indonesian:'PENGELOLAAN', category:'第１章', chapter:'第１章'},
+  {id:481, japanese:'車庫', reading:'しゃこ', indonesian:'GARASI KENDARAAN', category:'第１章', chapter:'第１章'},
+  {id:482, japanese:'判断', reading:'はんだん', indonesian:'KEPUTUSAN', category:'第１章', chapter:'第１章'},
+  {id:483, japanese:'点呼', reading:'てんこ', indonesian:'PANGGILAN ABSENSI', category:'第１章', chapter:'第１章'},
+  {id:484, japanese:'検知器', reading:'けんちき', indonesian:'DETEKTOR', category:'第１章', chapter:'第１章'},
+  {id:485, japanese:'異常が起きる', reading:'いじょうがおきる', indonesian:'TERJADI HAL YANG TIDAK NORMAL', category:'第１章', chapter:'第１章'},
+  {id:486, japanese:'途中', reading:'とちゅう', indonesian:'DI TENGAH-TENGAH', category:'第１章', chapter:'第１章'},
+  {id:487, japanese:'長距離運行', reading:'ちょうきょりうんてん', indonesian:'OPERASIONAL BERKENDARA JARAK JAUH', category:'第１章', chapter:'第１章'},
+  {id:488, japanese:'補助', reading:'ほじょ', indonesian:'BANTUAN', category:'第１章', chapter:'第１章'},
+  {id:489, japanese:'記録', reading:'きろく', indonesian:'CATATAN', category:'第１章', chapter:'第１章'},
+  {id:490, japanese:'注意', reading:'ちゅうい', indonesian:'PERLU DIPERHATIKAN', category:'第１章', chapter:'第１章'},
+  {id:491, japanese:'指導を受ける', reading:'しどうをうける', indonesian:'MENERIMA BIMBINGAN', category:'第１章', chapter:'第１章'},
+  {id:492, japanese:'退勤', reading:'たいきん', indonesian:'MENINGGALKAN PEKERJAAN', category:'第１章', chapter:'第１章'},
+  {id:493, japanese:'責任', reading:'せきにん', indonesian:'TANGGUNG JAWAB', category:'第１章', chapter:'第１章'},
+  {id:494, japanese:'意識', reading:'いしき', indonesian:'KESADARAN', category:'第１章', chapter:'第１章'},
+  {id:495, japanese:'酒気を帯びて', reading:'しゅきをおびて', indonesian:'MABUK MINUMAN BERALKOHOL', category:'第１章', chapter:'第１章'},
+  {id:496, japanese:'仕事の流れ', reading:'しごとのながれ', indonesian:'ALUR KERJA', category:'第２章', chapter:'第２章'},
+  {id:497, japanese:'一般的な', reading:'いっぱんてきな', indonesian:'SECARA UMUM', category:'第２章', chapter:'第２章'},
+  {id:498, japanese:'従って', reading:'したがって', indonesian:'OLEH KARENA ITU', category:'第２章', chapter:'第２章'},
+  {id:499, japanese:'出勤', reading:'しゅっきん', indonesian:'BERANGKAT BEKERJA', category:'第２章', chapter:'第２章'},
+  {id:500, japanese:'余裕', reading:'よゆう', indonesian:'MEMILIKI KELONGGARAN/LEGA', category:'第２章', chapter:'第２章'},
+  {id:501, japanese:'印象', reading:'いんしょう', indonesian:'KESAN', category:'第２章', chapter:'第２章'},
+  {id:502, japanese:'影響', reading:'えいきょう', indonesian:'PENGARUH', category:'第２章', chapter:'第２章'},
+  {id:503, japanese:'管理', reading:'かんり', indonesian:'PENGELOLAAN', category:'第２章', chapter:'第２章'},
+  {id:504, japanese:'車庫', reading:'しゃこ', indonesian:'GUDANG', category:'第２章', chapter:'第２章'},
+  {id:505, japanese:'判断', reading:'はんだん', indonesian:'KEPUTUSAN', category:'第２章', chapter:'第２章'},
+  {id:506, japanese:'点呼', reading:'てんこ', indonesian:'ABSENSI', category:'第２章', chapter:'第２章'},
+  {id:507, japanese:'アルコール検知器', reading:'アルコールけんちき', indonesian:'ALAT PENGUKUR KADAR ALKOHOL', category:'第２章', chapter:'第２章'},
+  {id:508, japanese:'異常が起きた', reading:'いじょうがおきた', indonesian:'TERJADI SESUATU YANG TIDAK NORMAL', category:'第２章', chapter:'第２章'},
+  {id:509, japanese:'途中', reading:'とちゅう', indonesian:'DI TENGAH-TENGAH', category:'第２章', chapter:'第２章'},
+  {id:510, japanese:'長距離運行', reading:'ちょうきょりうんこう', indonesian:'OPERASIONAL BERKENDARA JARAK JAUH', category:'第２章', chapter:'第２章'},
+  {id:511, japanese:'補助', reading:'ほじょ', indonesian:'BANTUAN', category:'第２章', chapter:'第２章'},
+  {id:512, japanese:'記録', reading:'きろく', indonesian:'CATATAN', category:'第２章', chapter:'第２章'},
+  {id:513, japanese:'注意', reading:'ちゅうい', indonesian:'PERLU DIPERHATIKAN', category:'第２章', chapter:'第２章'},
+  {id:514, japanese:'指導を受けて', reading:'しどうをうけて', indonesian:'MENERIMA BIMBINGAN', category:'第２章', chapter:'第２章'},
+  {id:515, japanese:'退勤', reading:'たいきん', indonesian:'MENINGGALKAN PEKERJAAN', category:'第２章', chapter:'第２章'},
+  {id:516, japanese:'責任', reading:'せきにん', indonesian:'TANGGUNG JAWAB', category:'第２章', chapter:'第２章'},
+  {id:517, japanese:'意識', reading:'いしき', indonesian:'KESADARAN', category:'第２章', chapter:'第２章'},
+  {id:518, japanese:'酒気を帯びて', reading:'しゅきをおびて', indonesian:'MABUK MINUMAN BERALKOHOL', category:'第２章', chapter:'第２章'},
+  {id:519, japanese:'対応', reading:'たいおう', indonesian:'RESPON', category:'第２章', chapter:'第２章'},
+  {id:520, japanese:'対応', reading:'たいおう', indonesian:'RESPON', category:'第２章', chapter:'第２章'},
+  {id:521, japanese:'業務前', reading:'ぎょうむまえ', indonesian:'SEBELUM BEKERJA', category:'第２章', chapter:'第２章'},
+  {id:522, japanese:'中間', reading:'ちゅうかん', indonesian:'TENGAH-TENGAH', category:'第２章', chapter:'第２章'},
+  {id:523, japanese:'業務後', reading:'ぎょうむご', indonesian:'SETELAH BEKERJA', category:'第２章', chapter:'第２章'},
+  {id:524, japanese:'交替', reading:'こうたい', indonesian:'ALTERNATIF PENGGANTI', category:'第２章', chapter:'第２章'},
+  {id:525, japanese:'状況', reading:'じょうきょう', indonesian:'KONDISI/KEADAAN', category:'第２章', chapter:'第２章'},
+  {id:526, japanese:'作成', reading:'さくせい', indonesian:'MEMBUAT', category:'第２章', chapter:'第２章'},
+  {id:527, japanese:'運行指示書', reading:'うんこうしじしょ', indonesian:'INSTRUKSI PENGOPERASIAN', category:'第２章', chapter:'第２章'},
+  {id:528, japanese:'通過', reading:'つうか', indonesian:'MELEWATI', category:'第２章', chapter:'第２章'},
+  {id:529, japanese:'交替', reading:'こうたい', indonesian:'ALTERNATIF (PENGGANTI)', category:'第２章', chapter:'第２章'},
+  {id:530, japanese:'状況', reading:'じょうきょう', indonesian:'SITUASI (KONDISI)', category:'第２章', chapter:'第２章'},
+  {id:531, japanese:'作成', reading:'さくせい', indonesian:'MEMBUAT', category:'第２章', chapter:'第２章'},
+  {id:532, japanese:'運行指示書', reading:'うんこうしじしょ', indonesian:'INSTRUKSI PENGOPERASIAN', category:'第２章', chapter:'第２章'},
+  {id:533, japanese:'通過', reading:'つうか', indonesian:'LEWAT', category:'第２章', chapter:'第２章'},
+  {id:534, japanese:'義務づけ', reading:'ぎむづけ', indonesian:'KEWAJIBAN', category:'第２章', chapter:'第２章'},
+  {id:535, japanese:'円滑', reading:'えんかつ', indonesian:'MULUS/LANCAR', category:'第２章', chapter:'第２章'},
+  {id:536, japanese:'平たん', reading:'へいたん', indonesian:'DATAR', category:'第２章', chapter:'第２章'},
+  {id:537, japanese:'（ブレーキを）確実に効かせ', reading:'かくじつにきかせ', indonesian:'MEMASTIKAN KONDISI REM BAIK', category:'第２章', chapter:'第２章'},
+  {id:538, japanese:'抜き取り', reading:'ぬきとり', indonesian:'EKSTRAKSI', category:'第２章', chapter:'第２章'},
+  {id:539, japanese:'走行', reading:'そうこう', indonesian:'BERGERAK/BERLARI', category:'第２章', chapter:'第２章'},
+  {id:540, japanese:'操作手順', reading:'そうさてじゅん', indonesian:'PROSEDUR OPERASIONAL', category:'第２章', chapter:'第２章'},
+  {id:541, japanese:'吸気ダクト', reading:'きゅうきだくと', indonesian:'SALURAN PIPA PEMBUANGAN UDARA', category:'第２章', chapter:'第２章'},
+  {id:542, japanese:'オイル漏れ', reading:'おいるもれ', indonesian:'OLI BOCOR', category:'第２章', chapter:'第２章'},
+  {id:543, japanese:'液漏れ', reading:'えきもれ', indonesian:'CAIRAN BOCOR', category:'第２章', chapter:'第２章'},
+  {id:544, japanese:'義務', reading:'ぎむ', indonesian:'TUGAS', category:'第２章', chapter:'第２章'},
+  {id:545, japanese:'円滑', reading:'えんぜつ', indonesian:'MULUS/LANCAR', category:'第２章', chapter:'第２章'},
+  {id:546, japanese:'平たん', reading:'へいたん', indonesian:'DATAR', category:'第２章', chapter:'第２章'},
+  {id:547, japanese:'（ブレーキを）確実に効かせ', reading:'ぶれーきかくじつにきかせ', indonesian:'MEMASTIKAN KONDISI REM BAIK', category:'第２章', chapter:'第２章'},
+  {id:548, japanese:'抜き取る', reading:'ぬきとる', indonesian:'MENGELUARKAN', category:'第２章', chapter:'第２章'},
+  {id:549, japanese:'走行', reading:'そうこう', indonesian:'BERLARI', category:'第２章', chapter:'第２章'},
+  {id:550, japanese:'操作手順', reading:'そうさてじゅん', indonesian:'PROSEDUR OPERASIONAL', category:'第２章', chapter:'第２章'},
+  {id:551, japanese:'吸気', reading:'きゅうき', indonesian:'ASUPAN', category:'第２章', chapter:'第２章'},
+  {id:552, japanese:'漏れ', reading:'もれ', indonesian:'BOCOR', category:'第２章', chapter:'第２章'},
+  {id:553, japanese:'運行管理者', reading:'うんこうかんりしゃ', indonesian:'MANAJER OPERASIONAL', category:'第２章', chapter:'第２章'},
+  {id:554, japanese:'整備管理者', reading:'せいびかんりしゃ', indonesian:'MANAJER PEMELIHARAAN', category:'第２章', chapter:'第２章'},
+  {id:555, japanese:'対面', reading:'たいめん', indonesian:'BERTATAP MUKA', category:'第２章', chapter:'第２章'},
+  {id:556, japanese:'形', reading:'かたち', indonesian:'BENTUK', category:'第２章', chapter:'第２章'},
+  {id:557, japanese:'役に立つ', reading:'やくにたつ', indonesian:'BERMANFAAT', category:'第２章', chapter:'第２章'},
+  {id:558, japanese:'宿泊', reading:'しゅくはく', indonesian:'TEMPAT MENGINAP (HOTEL)', category:'第２章', chapter:'第２章'},
+  {id:559, japanese:'目的', reading:'もくてき', indonesian:'TUJUAN', category:'第２章', chapter:'第２章'},
+  {id:560, japanese:'要点', reading:'ようてん', indonesian:'POIN UTAMA', category:'第２章', chapter:'第２章'},
+  {id:561, japanese:'理解', reading:'りかい', indonesian:'MENGERTI', category:'第２章', chapter:'第２章'},
+  {id:562, japanese:'対面', reading:'たいめん', indonesian:'TATAP MUKA', category:'第２章', chapter:'第２章'},
+  {id:563, japanese:'形', reading:'かたち', indonesian:'BENTUK', category:'第２章', chapter:'第２章'},
+  {id:564, japanese:'役に立つ', reading:'やくにたつ', indonesian:'BERGUNA/BERMANFAAT', category:'第２章', chapter:'第２章'},
+  {id:565, japanese:'宿泊', reading:'しゅくはく', indonesian:'TEMPAT MENGINAP (HOTEL)', category:'第２章', chapter:'第２章'},
+  {id:566, japanese:'目的', reading:'もくてき', indonesian:'TUJUAN', category:'第２章', chapter:'第２章'},
+  {id:567, japanese:'要点', reading:'ようてん', indonesian:'POIN PENTING', category:'第２章', chapter:'第２章'},
+  {id:568, japanese:'理解', reading:'りかい', indonesian:'MEMAHAMI', category:'第２章', chapter:'第２章'},
+  {id:569, japanese:'お互いに', reading:'おたがいに', indonesian:'SATU SAMA LAIN (SALING)', category:'第２章', chapter:'第２章'},
+  {id:570, japanese:'整理', reading:'せいり', indonesian:'MENGATUR', category:'第２章', chapter:'第２章'},
+  {id:571, japanese:'復唱', reading:'ふくしょう', indonesian:'MENGULANG', category:'第２章', chapter:'第２章'},
+  {id:572, japanese:'お互い', reading:'おたがい', indonesian:'KEDUA BELAH PIHAK', category:'第２章', chapter:'第２章'},
+  {id:573, japanese:'整理', reading:'せいり', indonesian:'MENGATUR', category:'第２章', chapter:'第２章'},
+  {id:574, japanese:'復唱', reading:'ふくしょう', indonesian:'MENGULANG', category:'第２章', chapter:'第２章'},
+  {id:575, japanese:'防止', reading:'ぼうし', indonesian:'MENCEGAH', category:'第２章', chapter:'第２章'},
+  {id:576, japanese:'果たさなければいけない義務', reading:'はたさなければいけないぎむ', indonesian:'KEWAJIBAN YANG HARUS DIPENUHI', category:'第２章', chapter:'第２章'},
+  {id:577, japanese:'法令', reading:'ほうれい', indonesian:'UNDANG - UNDANG', category:'第２章', chapter:'第２章'},
+  {id:578, japanese:'整備', reading:'せいびかんりしゃ', indonesian:'MANAJER PEMELIHARAAN', category:'第２章', chapter:'第２章'},
+  {id:579, japanese:'保存', reading:'ほそん', indonesian:'MENYIMPAN', category:'第２章', chapter:'第２章'},
+  {id:580, japanese:'監督', reading:'かんとく', indonesian:'DIREKTUR (PENANGGUNG JAWAB)', category:'第２章', chapter:'第２章'},
+  {id:581, japanese:'防止', reading:'ぼうし', indonesian:'PENCEGAHAN', category:'第２章', chapter:'第２章'},
+  {id:582, japanese:'果たさなければならない義務', reading:'はたさなければならないぎむ', indonesian:'KEWAJIBAN YANG HARUS DIPENUHI', category:'第２章', chapter:'第２章'},
+  {id:583, japanese:'法令', reading:'ほうれい', indonesian:'UNDANG - UNDANG', category:'第２章', chapter:'第２章'},
+  {id:584, japanese:'整備', reading:'せいび', indonesian:'PEMELIHARAAN', category:'第２章', chapter:'第２章'},
+  {id:585, japanese:'保存', reading:'ほぞん', indonesian:'MENYIMPAN', category:'第２章', chapter:'第２章'},
+  {id:586, japanese:'監督', reading:'かんとく', indonesian:'PIMPINAN/KEPALA', category:'第２章', chapter:'第２章'},
+  {id:587, japanese:'運転を補助する人', reading:'うんてんをほじょするひと', indonesian:'ORANG YANG MEMBANTU MENGEMUDI', category:'第２章', chapter:'第２章'},
+  {id:588, japanese:'乗務員', reading:'じょうむいん', indonesian:'AWAK PENUMPANG', category:'第２章', chapter:'第２章'},
+  {id:589, japanese:'被害', reading:'ひがい', indonesian:'KERUSAKAN', category:'第２章', chapter:'第２章'},
+  {id:590, japanese:'救護', reading:'きゅうご', indonesian:'MERASA LEGA', category:'第２章', chapter:'第２章'},
+  {id:591, japanese:'応急救護処置（手当て）', reading:'おうきゅうきゅうごしょち', indonesian:'PERTOLONGAN PERTAMA (ALAT P3K)', category:'第２章', chapter:'第２章'},
+  {id:592, japanese:'被害', reading:'ひがい', indonesian:'KERUSAKAN', category:'第２章', chapter:'第２章'},
+  {id:593, japanese:'救護', reading:'きゅうご', indonesian:'LEGA', category:'第２章', chapter:'第２章'},
+  {id:594, japanese:'路肩', reading:'ろかた', indonesian:'PINGGIR JALAN', category:'第２章', chapter:'第２章'},
+  {id:595, japanese:'ハザードランプ（非常点滅灯）', reading:'はざーどらんぷ', indonesian:'LAMPU HAZARD (LAMPU DARURAT)', category:'第２章', chapter:'第２章'},
+  {id:596, japanese:'発煙筒', reading:'はつえんとう', indonesian:'BOM ASAP (UNTUK KONDISI DARURAT)', category:'第２章', chapter:'第２章'},
+  {id:597, japanese:'停止表示機材', reading:'ていしひょうじきざい', indonesian:'ALAT PENANDA BERHENTI', category:'第２章', chapter:'第２章'},
+  {id:598, japanese:'保てる範囲', reading:'たもてるはんい', indonesian:'RENTANG YANG DAPAT DIPERBOLEHKAN', category:'第２章', chapter:'第２章'},
+  {id:599, japanese:'路肩', reading:'ろかた', indonesian:'PINGGIR JALAN', category:'第２章', chapter:'第２章'},
+  {id:600, japanese:'発煙筒', reading:'はつえんとう', indonesian:'BOM ASAP (UNTUK KONDISI DARURAT)', category:'第２章', chapter:'第２章'},
+  {id:601, japanese:'停止表示器材', reading:'ていしひょうじきざい', indonesian:'TANDA BERHENTI DARURAT', category:'第２章', chapter:'第２章'},
+  {id:602, japanese:'保てる範囲', reading:'たもてるはんい', indonesian:'RENTANG YANG DAPAT DIPERBOLEHKAN', category:'第２章', chapter:'第２章'},
+  {id:603, japanese:'ケガの程度', reading:'けがのていど', indonesian:'KONDISI LUKA', category:'第２章', chapter:'第２章'},
+  {id:604, japanese:'程度', reading:'ていど', indonesian:'DERAJAT', category:'第２章', chapter:'第２章'},
+  {id:605, japanese:'絶対', reading:'ぜったい', indonesian:'PASTI', category:'第２章', chapter:'第２章'},
+  {id:606, japanese:'場合', reading:'ばあい', indonesian:'KONDISI/KASUS', category:'第２章', chapter:'第２章'},
+  {id:607, japanese:'飛び散ったり', reading:'とびちったり', indonesian:'PERCIKAN', category:'第２章', chapter:'第２章'},
+  {id:608, japanese:'示談', reading:'じだん', indonesian:'HUNIAN', category:'第２章', chapter:'第２章'},
+  {id:609, japanese:'勝手に', reading:'かってに', indonesian:'SEWENANG-WENANG/SEMAUNYA SENDIRI', category:'第２章', chapter:'第２章'},
+  {id:610, japanese:'求められても', reading:'もとめられても', indonesian:'MESKIPUN DIMINTA', category:'第２章', chapter:'第２章'},
+  {id:611, japanese:'きっぱり', reading:'きっぱり', indonesian:'SANGAT', category:'第２章', chapter:'第２章'},
+  {id:612, japanese:'絶対', reading:'ぜったい', indonesian:'HARUS/MUTLAK', category:'第２章', chapter:'第２章'},
+  {id:613, japanese:'場合', reading:'ばあい', indonesian:'KASUS', category:'第２章', chapter:'第２章'},
+  {id:614, japanese:'飛び散る', reading:'とびちる', indonesian:'MENCIPRAT', category:'第２章', chapter:'第２章'},
+  {id:615, japanese:'示談', reading:'じだん', indonesian:'HUNIAN', category:'第２章', chapter:'第２章'},
+  {id:616, japanese:'求められる', reading:'もとめられる', indonesian:'DICARI', category:'第２章', chapter:'第２章'},
+  {id:617, japanese:'証拠', reading:'しょうこ', indonesian:'BUKTI', category:'第２章', chapter:'第２章'},
+  {id:618, japanese:'利用', reading:'りよう', indonesian:'MEMANFAATKAN', category:'第２章', chapter:'第２章'},
+  {id:619, japanese:'衝突', reading:'しょうとつ', indonesian:'TABRAKAN', category:'第２章', chapter:'第２章'},
+  {id:620, japanese:'事故処理', reading:'じこしょり', indonesian:'PENANGANAN KECELAKAAN', category:'第２章', chapter:'第２章'},
+  {id:621, japanese:'証拠', reading:'しょうこ', indonesian:'BUKTI', category:'第２章', chapter:'第２章'},
+  {id:622, japanese:'利用', reading:'りよう', indonesian:'MENGGUNAKAN', category:'第２章', chapter:'第２章'},
+  {id:623, japanese:'衝突', reading:'しょうとつ', indonesian:'TABRAKAN', category:'第２章', chapter:'第２章'},
+  {id:624, japanese:'事故処理', reading:'じこしょり', indonesian:'PENANGANAN KECELAKAAN', category:'第２章', chapter:'第２章'},
+  {id:625, japanese:'適切な対応', reading:'てきせつなたいおう', indonesian:'RESPON YANG BENAR', category:'第２章', chapter:'第２章'},
+  {id:626, japanese:'点滅', reading:'てんめつ', indonesian:'BERKEDIP', category:'第２章', chapter:'第２章'},
+  {id:627, japanese:'交通の妨げ', reading:'こうつうのさまたげ', indonesian:'HAMBATAN LALU LINTAS', category:'第２章', chapter:'第２章'},
+  {id:628, japanese:'適切', reading:'てきせつ', indonesian:'SESUAI', category:'第２章', chapter:'第２章'},
+  {id:629, japanese:'点滅', reading:'てんめつ', indonesian:'BERKEDIP', category:'第２章', chapter:'第２章'},
+  {id:630, japanese:'妨げ', reading:'さまたげ', indonesian:'HALANGAN', category:'第２章', chapter:'第２章'},
+  {id:631, japanese:'対応', reading:'たいおう', indonesian:'RESPON', category:'第２章', chapter:'第２章'},
+  {id:632, japanese:'非常駐車帯', reading:'ひじょうちゅうしゃたい', indonesian:'ZONA PARKIR DARURAT', category:'第２章', chapter:'第２章'},
+  {id:633, japanese:'交通管理隊', reading:'こうつかんりたい', indonesian:'TIM PENGATUR LALU LINTAS', category:'第２章', chapter:'第２章'},
+  {id:634, japanese:'出動', reading:'しゅつどう', indonesian:'MENUGASKAN', category:'第２章', chapter:'第２章'},
+  {id:635, japanese:'周辺', reading:'しゅうへん', indonesian:'LINGKUNGAN SEKITAR', category:'第２章', chapter:'第２章'},
+  {id:636, japanese:'避ける', reading:'さける', indonesian:'MENGHINDARI', category:'第２章', chapter:'第２章'},
+  {id:637, japanese:'非常駐車帯', reading:'ひじょうちゅうしゃたい', indonesian:'ZONA PARKIR DARURAT', category:'第２章', chapter:'第２章'},
+  {id:638, japanese:'交通管理隊が出動', reading:'こうつうかんりたいがしゅつどう', indonesian:'TIM PENGATUR LALU LINTAS DIBERANGKATKAN', category:'第２章', chapter:'第２章'},
+  {id:639, japanese:'続発事故', reading:'ぞくはつじこ', indonesian:'SERANGKAIAN KECELAKAAN', category:'第２章', chapter:'第２章'},
+  {id:640, japanese:'情報版へ表示', reading:'じょうほうばんへのひょうじ', indonesian:'MENAMPILKAN KE PAPAN INFORMASI', category:'第２章', chapter:'第２章'},
+  {id:641, japanese:'整備工場', reading:'せいびこうじょう', indonesian:'TEMPAT PEMELIHARAAN (BENGKEL)', category:'第２章', chapter:'第２章'},
+  {id:642, japanese:'車の周辺', reading:'くるまのしゅうへん', indonesian:'SEKELILING KENDARAAN', category:'第２章', chapter:'第２章'},
+  {id:643, japanese:'点検を避けます', reading:'てんけんをさけます', indonesian:'MENGHINDARI PEMERIKSAAN', category:'第２章', chapter:'第２章'},
+  {id:644, japanese:'適切に対応', reading:'てきせつにたいおう', indonesian:'MERESPON DENGAN BENAR', category:'第２章', chapter:'第２章'},
+  {id:645, japanese:'信用をなくす', reading:'しんようをなくす', indonesian:'KEHILANGAN KEPERCAYAAN', category:'第２章', chapter:'第２章'},
+  {id:646, japanese:'異常気象', reading:'いじょうきしょう', indonesian:'CUACA TIDAK NORMAL', category:'第２章', chapter:'第２章'},
+  {id:647, japanese:'遅れを取り戻そうとして', reading:'おくれをとりもどそうとして', indonesian:'MENCOBA MENGEJAR KETERTINGGALAN', category:'第２章', chapter:'第２章'},
+  {id:648, japanese:'異常気象時', reading:'いじょうきしょうじ', indonesian:'KETIKA CUACA TIDAK NORMAL', category:'第２章', chapter:'第２章'},
+  {id:649, japanese:'故障の有無', reading:'こしょうのうむ', indonesian:'ADA ATAU TIDAKNYA KERUSAKAN', category:'第２章', chapter:'第２章'},
+  {id:650, japanese:'赤色懐中電灯', reading:'あかいろかいちゅうでんとう', indonesian:'LAMPU SENTER WARNA MERAH', category:'第２章', chapter:'第２章'},
+  {id:651, japanese:'有効期限', reading:'ゆうこうきげん', indonesian:'TANGGAL KEDALUWARSA', category:'第２章', chapter:'第２章'},
+  {id:652, japanese:'点火', reading:'てんか', indonesian:'PENGAPIAN', category:'第２章', chapter:'第２章'},
+  {id:653, japanese:'本体', reading:'ほんたい', indonesian:'BODI (KENDARAAN)', category:'第２章', chapter:'第２章'},
+  {id:654, japanese:'こする', reading:'こする', indonesian:'MENGGOSOK', category:'第２章', chapter:'第２章'},
+  {id:655, japanese:'有効期限', reading:'ゆうこうきげん', indonesian:'TANGGAL KEDALUWARSA', category:'第２章', chapter:'第２章'},
+  {id:656, japanese:'点火', reading:'てんか', indonesian:'PENGAPIAN', category:'第２章', chapter:'第２章'},
+  {id:657, japanese:'取り換える', reading:'とりかえる', indonesian:'MENGGANTI', category:'第２章', chapter:'第２章'},
+  {id:658, japanese:'先端', reading:'せんたん', indonesian:'UJUNG', category:'第２章', chapter:'第２章'},
+  {id:659, japanese:'火元', reading:'ひもと', indonesian:'SUMBER API', category:'第２章', chapter:'第２章'},
+  {id:660, japanese:'放射の圧力', reading:'ほうしゃのあつりょく', indonesian:'TEKANAN RADIASI', category:'第２章', chapter:'第２章'},
+  {id:661, japanese:'的確に発射', reading:'てきかくにはっしゃ', indonesian:'MENEMBAK SECARA AKURAT', category:'第２章', chapter:'第２章'},
+  {id:662, japanese:'レバーを握る', reading:'ればーをにぎる', indonesian:'MENAHAN TUASNYA', category:'第２章', chapter:'第２章'},
+  {id:663, japanese:'先端', reading:'せんたん', indonesian:'UJUNG', category:'第２章', chapter:'第２章'},
+  {id:664, japanese:'火元', reading:'ひもと', indonesian:'SUMBER API', category:'第２章', chapter:'第２章'},
+  {id:665, japanese:'放射', reading:'ほうしゃ', indonesian:'RADIASI', category:'第２章', chapter:'第２章'},
+  {id:666, japanese:'的確', reading:'てきかく', indonesian:'TEPAT', category:'第２章', chapter:'第２章'},
+  {id:667, japanese:'発射', reading:'はっしゃ', indonesian:'PENEMBAKAN', category:'第２章', chapter:'第２章'},
+  {id:668, japanese:'濃霧', reading:'のうむ', indonesian:'KABUT TEBAL', category:'第２章', chapter:'第２章'},
+  {id:669, japanese:'天候', reading:'てんこう', indonesian:'CUACA', category:'第２章', chapter:'第２章'},
+  {id:670, japanese:'高波', reading:'たかなみ', indonesian:'GELOMBANG TINGGI', category:'第２章', chapter:'第２章'},
+  {id:671, japanese:'措置の目安', reading:'そちをめやす', indonesian:'TINDAKAN YANG HARUS DIAMBIL', category:'第２章', chapter:'第２章'},
+  {id:672, japanese:'（異常気象に）巻き込まれたとき', reading:'いじょうきしょ）にまきこまれたとき', indonesian:'SAAT TERJEBAK (CUACA TIDAK NORMAL)', category:'第２章', chapter:'第２章'},
+  {id:673, japanese:'処置の目安', reading:'しょちのめやす', indonesian:'PEDOMAN PENANGANAN', category:'第２章', chapter:'第２章'},
+  {id:674, japanese:'措置を講じる', reading:'そちをこうじる', indonesian:'TINDAKAN YANG HARUS DIAMBIL', category:'第２章', chapter:'第２章'},
+  {id:675, japanese:'水膜', reading:'すいまく', indonesian:'LAPISAN AIR', category:'第２章', chapter:'第２章'},
+  {id:676, japanese:'概ね', reading:'おおむね', indonesian:'PADA UMUMNYA', category:'第２章', chapter:'第２章'},
+  {id:677, japanese:'可否', reading:'かひ', indonesian:'KEMUNGKINAN', category:'第２章', chapter:'第２章'},
+  {id:678, japanese:'おそれ', reading:'おそれ', indonesian:'TAKUT (KEMUNGKINAN BURUK)', category:'第２章', chapter:'第２章'},
+  {id:679, japanese:'立体交差', reading:'りったいこうさ', indonesian:'JALAN OVERPASS (JEMBATAN)', category:'第２章', chapter:'第２章'},
+  {id:680, japanese:'掘り下げ', reading:'ほりさげ', indonesian:'MENGGALI LEBIH DALAM', category:'第２章', chapter:'第２章'},
+  {id:681, japanese:'おそれ', reading:'おそれ', indonesian:'KEMUNGKINAN BURUK', category:'第２章', chapter:'第２章'},
+  {id:682, japanese:'警戒宣言', reading:'けいかいせんげん', indonesian:'DEKLARASI PERINGATAN', category:'第２章', chapter:'第２章'},
+  {id:683, japanese:'対象地域', reading:'たいしょうちいき', indonesian:'DAERAH SASARAN', category:'第２章', chapter:'第２章'},
+  {id:684, japanese:'応じて', reading:'おうじて', indonesian:'TERGANTUNG PADA', category:'第２章', chapter:'第２章'},
+  {id:685, japanese:'妨げ', reading:'さまたげ', indonesian:'HALANGAN', category:'第２章', chapter:'第２章'},
+  {id:686, japanese:'警戒宣言', reading:'けいかいせんげん', indonesian:'DEKLARASI PERINGATAN', category:'第２章', chapter:'第２章'},
+  {id:687, japanese:'応じて', reading:'おうじて', indonesian:'TERGANTUNG PADA', category:'第２章', chapter:'第２章'},
+  {id:688, japanese:'妨げ', reading:'さまたげ', indonesian:'HAMBATAN', category:'第２章', chapter:'第２章'},
+  {id:689, japanese:'津波', reading:'つなみ', indonesian:'TSUNAMI', category:'第２章', chapter:'第２章'},
+  {id:690, japanese:'緊急地震速報', reading:'きんきゅうじしんそくほう', indonesian:'PERINGATAN DINI GEMPA', category:'第２章', chapter:'第２章'},
+  {id:691, japanese:'一定', reading:'いってい', indonesian:'KONSTAN', category:'第２章', chapter:'第２章'},
+  {id:692, japanese:'予想', reading:'よそう', indonesian:'RAMALAN', category:'第２章', chapter:'第２章'},
+  {id:693, japanese:'道路の損壊状態', reading:'どうろのそんかいじょうたい', indonesian:'KERUSAKAN JALAN', category:'第２章', chapter:'第２章'},
+  {id:694, japanese:'信号機の作動状態', reading:'しんごうきのさどうじょうたい', indonesian:'STATUS PENGOPERASIAN LAMPU LALU LINTAS', category:'第２章', chapter:'第２章'},
+  {id:695, japanese:'損壊状態', reading:'そんかいじょうたい', indonesian:'KONDISI KERUSAKAN', category:'第２章', chapter:'第２章'},
+  {id:696, japanese:'作動状態', reading:'さどうじょうたい', indonesian:'KONDISI OPERASIONAL', category:'第２章', chapter:'第２章'},
+  {id:697, japanese:'見下ろす', reading:'みおろす', indonesian:'MEMANDANG RENDAH', category:'第２章', chapter:'第２章'},
+  {id:698, japanese:'車間距離を長くとる', reading:'しゃかんきょりをながくとる', indonesian:'MEMPERLEBAR JARAK ANTAR MOBIL', category:'第２章', chapter:'第２章'},
+  {id:699, japanese:'注意が向く', reading:'ちゅういがむく', indonesian:'PERHATIAN DIARAHKAN', category:'第２章', chapter:'第２章'},
+  {id:700, japanese:'見下ろす', reading:'みおろす', indonesian:'MEMANDANG RENDAH', category:'第２章', chapter:'第２章'},
+  {id:701, japanese:'慎重', reading:'しんちょう', indonesian:'WASPADA', category:'第２章', chapter:'第２章'},
+  {id:702, japanese:'注意が向いてしまう', reading:'ちゅういがむいてしまう', indonesian:'MENARIK PERHATIAN', category:'第２章', chapter:'第２章'},
+  {id:703, japanese:'横転', reading:'おうてん', indonesian:'TERGULING', category:'第２章', chapter:'第２章'},
+  {id:704, japanese:'操作手順', reading:'そうさてじゅん', indonesian:'PROSEDUR OPERASIONAL', category:'第２章', chapter:'第２章'},
+  {id:705, japanese:'慎重', reading:'しんちょう', indonesian:'WASPADA', category:'第２章', chapter:'第２章'},
+  {id:706, japanese:'ひさし（屋根）', reading:'ひさし', indonesian:'ATAP', category:'第２章', chapter:'第２章'},
+  {id:707, japanese:'信用を落とす', reading:'しんようをおとす', indonesian:'KEHILANGAN KEPERCAYAAN', category:'第２章', chapter:'第２章'},
+  {id:708, japanese:'ひさし', reading:'ひさし', indonesian:'ATAP', category:'第２章', chapter:'第２章'},
+  {id:709, japanese:'歩行者を巻き込む', reading:'ほこうしゃをまきこむ', indonesian:'MELIBATKAN PEJALAN KAKI', category:'第２章', chapter:'第２章'},
+  {id:710, japanese:'塀や門', reading:'へいやもん', indonesian:'PAGAR ATAU GERBANG', category:'第２章', chapter:'第２章'},
+  {id:711, japanese:'ふくらみ', reading:'ふくらみ', indonesian:'TONJOLAN', category:'第２章', chapter:'第２章'},
+  {id:712, japanese:'後続車', reading:'こうぞくしゃ', indonesian:'MOBIL BELAKANGNYA (BERIKUTNYA)', category:'第２章', chapter:'第２章'},
+  {id:713, japanese:'車軸中心部', reading:'しゃじくちゅうしんぶ', indonesian:'PUSAT POROS', category:'第２章', chapter:'第２章'},
+  {id:714, japanese:'車の幅', reading:'くるまのはば', indonesian:'LEBAR MOBIL', category:'第２章', chapter:'第２章'},
+  {id:715, japanese:'見落とさない', reading:'みおとさない', indonesian:'JANGAN MENGABAIKAN', category:'第２章', chapter:'第２章'},
+  {id:716, japanese:'ふさいでしまう', reading:'ふさいでしまう', indonesian:'MENUTUPI (MEMBLOKIR)', category:'第２章', chapter:'第２章'},
+  {id:717, japanese:'覆う', reading:'おう', indonesian:'MENUTUPI', category:'第２章', chapter:'第２章'},
+  {id:718, japanese:'合図', reading:'あいず', indonesian:'TANDA', category:'第２章', chapter:'第２章'},
+  {id:719, japanese:'比例', reading:'ひれい', indonesian:'SEBANDING', category:'第２章', chapter:'第２章'},
+  {id:720, japanese:'伝票', reading:'でんぴょう', indonesian:'TERGELINCIR', category:'第２章', chapter:'第２章'},
+  {id:721, japanese:'脇見', reading:'わきみ', indonesian:'MELIHAT KE SAMPING', category:'第２章', chapter:'第２章'},
+  {id:722, japanese:'フットブレーキ', reading:'ふっとぶれーき', indonesian:'REM KAKI', category:'第２章', chapter:'第２章'},
+  {id:723, japanese:'排気ブレーキ', reading:'はいきぶれーき', indonesian:'REM KNALPOT', category:'第２章', chapter:'第２章'},
+  {id:724, japanese:'速度計', reading:'そくどけい', indonesian:'SPEEDOMETER', category:'第２章', chapter:'第２章'},
+  {id:725, japanese:'接近', reading:'せっきん', indonesian:'MENDEKATI', category:'第２章', chapter:'第２章'},
+  {id:726, japanese:'業務途中', reading:'ぎょうむとちゅう', indonesian:'DI TENGAH PEKERJAAN', category:'第２章', chapter:'第２章'},
+  {id:727, japanese:'直接', reading:'ちょくせつ', indonesian:'SECARA LANGSUNG', category:'第２章', chapter:'第２章'},
+  {id:728, japanese:'酒気帯び', reading:'しゅきをおびて', indonesian:'MABUK MINUMAN BERALKOHOL', category:'第２章', chapter:'第２章'},
+  {id:729, japanese:'疾病', reading:'しっぺい', indonesian:'PENYAKIT', category:'第２章', chapter:'第２章'},
+  {id:730, japanese:'疲労', reading:'ひろう', indonesian:'KELELAHAN', category:'第２章', chapter:'第２章'},
+  {id:731, japanese:'点呼', reading:'てんこ', indonesian:'PANGGILAN ABSENSI', category:'第２章', chapter:'第２章'},
+  {id:732, japanese:'運行指示書', reading:'うんこうしじしょ', indonesian:'INSTRUKSI PENGOPERASIAN', category:'第２章', chapter:'第２章'},
+  {id:733, japanese:'あらかじめ', reading:'あらかじめ', indonesian:'SEBELUMNYA (LEBIH DAHULU)', category:'第２章', chapter:'第２章'},
+  {id:734, japanese:'整理整頓', reading:'せいりせいとん', indonesian:'MERAPIKAN', category:'第２章', chapter:'第２章'},
+  {id:735, japanese:'容器', reading:'ようき', indonesian:'WADAH', category:'第２章', chapter:'第２章'},
+  {id:736, japanese:'ころがさない', reading:'ころがさない', indonesian:'JANGAN TERGULING', category:'第２章', chapter:'第２章'},
+  {id:737, japanese:'営業所', reading:'えいぎょうしょ', indonesian:'KANTOR OPERASIONAL', category:'第２章', chapter:'第２章'},
+  {id:738, japanese:'品質', reading:'ひんしつ', indonesian:'KUALITAS', category:'第２章', chapter:'第２章'},
+  {id:739, japanese:'高く評価', reading:'たかくひょうか', indonesian:'DINILAI TINGGI (BAIK)', category:'第２章', chapter:'第２章'},
+  {id:740, japanese:'対面', reading:'たいめん', indonesian:'TATAP MUKA', category:'第２章', chapter:'第２章'},
+  {id:741, japanese:'情報の交換', reading:'じょうほうのこうかん', indonesian:'PERTUKARAN INFORMASI', category:'第２章', chapter:'第２章'},
+  {id:742, japanese:'運行記録計の記録紙', reading:'うんこうきろくけいのきろくし', indonesian:'KERTAS CATATAN OPERASIONAL', category:'第２章', chapter:'第２章'},
+  {id:743, japanese:'必要事項', reading:'ひつようじこう', indonesian:'PERSYARATAN', category:'第２章', chapter:'第２章'},
+  {id:744, japanese:'次回の運行', reading:'じかいのうんこう', indonesian:'LAYANAN (PENGANGKUTAN) BERIKUTNYA', category:'第２章', chapter:'第２章'},
+  {id:745, japanese:'登録番号', reading:'とうろくばんごう', indonesian:'NOMOR PENDAFTARAN', category:'第２章', chapter:'第２章'},
+  {id:746, japanese:'開始地点・終了地点', reading:'かいしちてん・しゅうりょうちてん', indonesian:'TITIK AWAL / TITIK AKHIR', category:'第２章', chapter:'第２章'},
+  {id:747, japanese:'経過地点', reading:'けいかちてん', indonesian:'TITIK PERJALANAN', category:'第２章', chapter:'第２章'},
+  {id:748, japanese:'荷待ち時間', reading:'にまちじかん', indonesian:'WAKTU TUNGGU (MUATAN)', category:'第２章', chapter:'第２章'},
+  {id:749, japanese:'著しい', reading:'いちじるしい', indonesian:'LUAR BIASA', category:'第２章', chapter:'第２章'},
+  {id:750, japanese:'概要', reading:'がいよう', indonesian:'RINGKASAN', category:'第２章', chapter:'第２章'},
+  {id:751, japanese:'運行の遅延', reading:'うんこうのちえん', indonesian:'KETERLAMBATAN OPERASIONAL', category:'第２章', chapter:'第２章'},
+  {id:752, japanese:'異常な状態', reading:'いじょうなじょうたい', indonesian:'KONDISI TIDAK NORMAL', category:'第２章', chapter:'第２章'},
+  {id:753, japanese:'発生', reading:'はっせい', indonesian:'KEJADIAN', category:'第２章', chapter:'第２章'},
+  {id:754, japanese:'丁寧', reading:'ていねい', indonesian:'SOPAN', category:'第３章', chapter:'第３章'},
+  {id:755, japanese:'積載', reading:'せきさい', indonesian:'MEMUAT', category:'第３章', chapter:'第３章'},
+  {id:756, japanese:'落下防止措置', reading:'らっかぼうしせっち', indonesian:'TINDAKAN UNTUK MENCEGAH JATUH', category:'第３章', chapter:'第３章'},
+  {id:757, japanese:'義務', reading:'ぎむ', indonesian:'TUGAS', category:'第３章', chapter:'第３章'},
+  {id:758, japanese:'対策', reading:'たいさく', indonesian:'RESPON', category:'第３章', chapter:'第３章'},
+  {id:759, japanese:'知識', reading:'ちしき', indonesian:'PENGETAHUAN', category:'第３章', chapter:'第３章'},
+  {id:760, japanese:'液体', reading:'えきたい', indonesian:'CAIRAN', category:'第３章', chapter:'第３章'},
+  {id:761, japanese:'気体', reading:'きたい', indonesian:'GAS', category:'第３章', chapter:'第３章'},
+  {id:762, japanese:'数量', reading:'すうりょう', indonesian:'KUANTITAS', category:'第３章', chapter:'第３章'},
+  {id:763, japanese:'固定', reading:'こてい', indonesian:'TETAP', category:'第３章', chapter:'第３章'},
+  {id:764, japanese:'くくりつける', reading:'くくりつける', indonesian:'MENGIKAT', category:'第３章', chapter:'第３章'},
+  {id:765, japanese:'代表的な', reading:'だいひょうてきな', indonesian:'PERWAKILAN', category:'第３章', chapter:'第３章'},
+  {id:766, japanese:'梱包資材', reading:'こんぽうしざい', indonesian:'BAHAN PENGEPAKAN', category:'第３章', chapter:'第３章'},
+  {id:767, japanese:'扱いにくい', reading:'あつかいにくい', indonesian:'SULIT DITANGANI', category:'第３章', chapter:'第３章'},
+  {id:768, japanese:'化学工業品', reading:'かがくこうぎょうひん', indonesian:'PRODUK INDUSTRI KIMIA', category:'第３章', chapter:'第３章'},
+  {id:769, japanese:'飼料', reading:'しりょう', indonesian:'MEMBERI MAKAN', category:'第３章', chapter:'第３章'},
+  {id:770, japanese:'肥料', reading:'ひりょう', indonesian:'PUPUK', category:'第３章', chapter:'第３章'},
+  {id:771, japanese:'縫い目', reading:'ぬいめ', indonesian:'JAHITAN', category:'第３章', chapter:'第３章'},
+  {id:772, japanese:'積載効率', reading:'せきさいこうりつ', indonesian:'EFISIENSI PEMUATAN BARANG', category:'第３章', chapter:'第３章'},
+  {id:773, japanese:'再生紙', reading:'さいせいじ', indonesian:'KERTAS DAUR ULANG', category:'第３章', chapter:'第３章'},
+  {id:774, japanese:'焼却', reading:'しょうきゃく', indonesian:'PEMBAKARAN', category:'第３章', chapter:'第３章'},
+  {id:775, japanese:'処理', reading:'しょり', indonesian:'PROSES', category:'第３章', chapter:'第３章'},
+  {id:776, japanese:'梱包材', reading:'こんぽうざい', indonesian:'BAHAN PENGEPAKAN', category:'第３章', chapter:'第３章'},
+  {id:777, japanese:'無駄な空間', reading:'むだなくうかん', indonesian:'RUANG YANG TERBUANG (SPACE TIDAK TERPAKAI)', category:'第３章', chapter:'第３章'},
+  {id:778, japanese:'傷つく', reading:'きずつく', indonesian:'TERLUKA', category:'第３章', chapter:'第３章'},
+  {id:779, japanese:'文字がかすれる', reading:'もじがかすれる', indonesian:'TEKS TIDAK TERBACA DENGAN JELAS', category:'第３章', chapter:'第３章'},
+  {id:780, japanese:'段ボール自体に', reading:'だんぼーるじたいに', indonesian:'PADA KARDUSNYA', category:'第３章', chapter:'第３章'},
+  {id:781, japanese:'摩擦', reading:'まさつ', indonesian:'GESEKAN', category:'第３章', chapter:'第３章'},
+  {id:782, japanese:'急発進', reading:'きゅうはっしん', indonesian:'BERGERAK TIBA-TIBA', category:'第３章', chapter:'第３章'},
+  {id:783, japanese:'たいへん崩れやすい', reading:'たいへんくずれやすい', indonesian:'SANGAT MUDAH AMBRUK (RUNTUH)', category:'第３章', chapter:'第３章'},
+  {id:784, japanese:'荷崩れ', reading:'にくずれ', indonesian:'MUATAN RUNTUH', category:'第３章', chapter:'第３章'},
+  {id:785, japanese:'慎重', reading:'しんちょう', indonesian:'WASPADA', category:'第３章', chapter:'第３章'},
+  {id:786, japanese:'心がける', reading:'こころがける', indonesian:'MENGINGAT', category:'第３章', chapter:'第３章'},
+  {id:787, japanese:'石油', reading:'せきゆ', indonesian:'MINYAK TANAH', category:'第３章', chapter:'第３章'},
+  {id:788, japanese:'過積載', reading:'かせきさい', indonesian:'KELEBIHAN BEBAN', category:'第３章', chapter:'第３章'},
+  {id:789, japanese:'車の重量計', reading:'くるまのじゅうりょうけい', indonesian:'TIMBANGAN BERAT MOBIL', category:'第３章', chapter:'第３章'},
+  {id:790, japanese:'目安', reading:'めやす', indonesian:'PEDOMAN (TUNTUNAN)', category:'第３章', chapter:'第３章'},
+  {id:791, japanese:'飛び散ったり', reading:'とびちったり', indonesian:'MENCIPRAT', category:'第３章', chapter:'第３章'},
+  {id:792, japanese:'独自', reading:'どくじ', indonesian:'UNIK (KHUSUS)', category:'第３章', chapter:'第３章'},
+  {id:793, japanese:'荷物の種類', reading:'にもつのしゅるい', indonesian:'JENIS MUATAN', category:'第３章', chapter:'第３章'},
+  {id:794, japanese:'効率化', reading:'こうりつか', indonesian:'EFISIENSI', category:'第３章', chapter:'第３章'},
+  {id:795, japanese:'欠かせない', reading:'かかせない', indonesian:'PENTING (HARUS ADA)', category:'第３章', chapter:'第３章'},
+  {id:796, japanese:'保管', reading:'ほかん', indonesian:'PENYIMPANAN', category:'第３章', chapter:'第３章'},
+  {id:797, japanese:'積み降ろし作業', reading:'つみおろしさぎょう', indonesian:'PEKERJAAN BONGKAR MUAT', category:'第３章', chapter:'第３章'},
+  {id:798, japanese:'底', reading:'そこ', indonesian:'DASAR', category:'第３章', chapter:'第３章'},
+  {id:799, japanese:'まとまった', reading:'まとまった', indonesian:'RAPI (TERORGANISIR)', category:'第３章', chapter:'第３章'},
+  {id:800, japanese:'重要', reading:'じゅうよう', indonesian:'PENTING', category:'第３章', chapter:'第３章'},
+  {id:801, japanese:'積載', reading:'せきさい', indonesian:'MEMUAT', category:'第３章', chapter:'第３章'},
+  {id:802, japanese:'把握', reading:'はあく', indonesian:'MEMAHAMI/TAHU', category:'第３章', chapter:'第３章'},
+  {id:803, japanese:'資産', reading:'しさん', indonesian:'INVESTASI', category:'第３章', chapter:'第３章'},
+  {id:804, japanese:'ニ方向', reading:'にほうこう', indonesian:'DUA ARAH', category:'第３章', chapter:'第３章'},
+  {id:805, japanese:'物流拠点の担当者', reading:'ぶつりゅうきょてんのたんとうしゃ', indonesian:'PENANGGUNG JAWAB BASIS LOGISTIK', category:'第３章', chapter:'第３章'},
+  {id:806, japanese:'振動', reading:'しんどう', indonesian:'GETARAN', category:'第３章', chapter:'第３章'},
+  {id:807, japanese:'でこぼこ', reading:'でこぼこ', indonesian:'BENJOLAN (TIDAK RATA)', category:'第３章', chapter:'第３章'},
+  {id:808, japanese:'橋のつなぎめ', reading:'はしのつなぎめ', indonesian:'KONEKSI JEMBATAN', category:'第３章', chapter:'第３章'},
+  {id:809, japanese:'マンホール', reading:'まんほーる', indonesian:'LUBANG GOT', category:'第３章', chapter:'第３章'},
+  {id:810, japanese:'凸部分', reading:'でこぶぶん', indonesian:'BAGIAN CEMBUNG (BENJOLAN)', category:'第３章', chapter:'第３章'},
+  {id:811, japanese:'3要素', reading:'３ようそ', indonesian:'3 ELEMEN', category:'第３章', chapter:'第３章'},
+  {id:812, japanese:'固縛', reading:'こばく', indonesian:'MENGENCANGKAN', category:'第３章', chapter:'第３章'},
+  {id:813, japanese:'隙間', reading:'すきま', indonesian:'CELAH', category:'第３章', chapter:'第３章'},
+  {id:814, japanese:'天地無用', reading:'てんちむよう', indonesian:'JANGAN DIBALIK (TANDA PADA KEMASAN BARANG)', category:'第３章', chapter:'第３章'},
+  {id:815, japanese:'ベニヤ板', reading:'べにやいた', indonesian:'KAYU LAPIS', category:'第３章', chapter:'第３章'},
+  {id:816, japanese:'圧損', reading:'あっそん', indonesian:'KEHILANGAN TEKANAN', category:'第３章', chapter:'第３章'},
+  {id:817, japanese:'変形', reading:'へんけい', indonesian:'DEFORMASI (BERUBAH BENTUK)', category:'第３章', chapter:'第３章'},
+  {id:818, japanese:'鋭い角', reading:'するどいかど', indonesian:'SUDUT TAJAM', category:'第３章', chapter:'第３章'},
+  {id:819, japanese:'突き出た部分', reading:'つきでたぶぶん', indonesian:'BAGIAN YANG MENONJOL', category:'第３章', chapter:'第３章'},
+  {id:820, japanese:'鉄鋼', reading:'てっこう', indonesian:'BAJA', category:'第３章', chapter:'第３章'},
+  {id:821, japanese:'円形', reading:'えんけい', indonesian:'BUNDAR', category:'第３章', chapter:'第３章'},
+  {id:822, japanese:'機材の特性', reading:'きざいのとくせい', indonesian:'KARAKTERISTIK PERALATAN', category:'第３章', chapter:'第３章'},
+  {id:823, japanese:'熟知', reading:'じゅくち', indonesian:'KEAKRABAN', category:'第３章', chapter:'第３章'},
+  {id:824, japanese:'合成繊維', reading:'ごせいせんい', indonesian:'SERAT SINTESIS', category:'第３章', chapter:'第３章'},
+  {id:825, japanese:'合板', reading:'ごうはん', indonesian:'KAYU LAPIS', category:'第３章', chapter:'第３章'},
+  {id:826, japanese:'緩和', reading:'かんわ', indonesian:'LONGGAR', category:'第３章', chapter:'第３章'},
+  {id:827, japanese:'角あて', reading:'かどあて', indonesian:'SUDUT', category:'第３章', chapter:'第３章'},
+  {id:828, japanese:'当て布', reading:'あてぬの', indonesian:'KAIN UNTUK MELAPISI', category:'第３章', chapter:'第３章'},
+  {id:829, japanese:'防振材', reading:'ぼうしんざい', indonesian:'BAHAN ISOLASI GETARAN', category:'第３章', chapter:'第３章'},
+  {id:830, japanese:'手入れ', reading:'ていれ', indonesian:'PEMELIHARAAN', category:'第３章', chapter:'第３章'},
+  {id:831, japanese:'形状', reading:'けいじょう', indonesian:'MEMBENTUK', category:'第３章', chapter:'第３章'},
+  {id:832, japanese:'荷姿', reading:'にすがた', indonesian:'MODEL PENGEPAKAN', category:'第３章', chapter:'第３章'},
+  {id:833, japanese:'特殊', reading:'とくしゅ', indonesian:'KHUSUS', category:'第３章', chapter:'第３章'},
+  {id:834, japanese:'幅広い知識', reading:'はばひろいちしき', indonesian:'PENGETAHUAN YANG LUAS', category:'第３章', chapter:'第３章'},
+  {id:835, japanese:'指揮する人', reading:'しきするひと', indonesian:'ORANG YANG MEMBERI PERINTAH', category:'第３章', chapter:'第３章'},
+  {id:836, japanese:'帰り荷を積む', reading:'かえりにをつむ', indonesian:'MEMUAT KARGO DALAM PERJALANAN PULANG', category:'第３章', chapter:'第３章'},
+  {id:837, japanese:'手抜き', reading:'てぬき', indonesian:'MENGAMBIL JALAN PINTAS', category:'第３章', chapter:'第３章'},
+  {id:838, japanese:'備える', reading:'そなえる', indonesian:'MEMPERSIAPKAN', category:'第３章', chapter:'第３章'},
+  {id:839, japanese:'視野内', reading:'しやない', indonesian:'DALAM JARAK PANDANG', category:'第３章', chapter:'第３章'},
+  {id:840, japanese:'はしごや踏み台', reading:'はしごやふみだい', indonesian:'TANGGA ATAU BANGKU PIJAKAN', category:'第３章', chapter:'第３章'},
+  {id:841, japanese:'止め木', reading:'とめき', indonesian:'POHON UNTUK BERHENTI', category:'第３章', chapter:'第３章'},
+  {id:842, japanese:'雨水', reading:'うすい', indonesian:'AIR HUJAN', category:'第３章', chapter:'第３章'},
+  {id:843, japanese:'ふくらむ', reading:'ふくらむ', indonesian:'MEMBENGKAK', category:'第３章', chapter:'第３章'},
+  {id:844, japanese:'はがれる', reading:'はばれる', indonesian:'MELEPASKAN', category:'第３章', chapter:'第３章'},
+  {id:845, japanese:'固縛効果が小さい', reading:'こばくこうかがちいさい', indonesian:'EFEK MENGENCANGKAN KECIL', category:'第３章', chapter:'第３章'},
+  {id:846, japanese:'あて物', reading:'あてもの', indonesian:'TEBAKAN', category:'第３章', chapter:'第３章'},
+  {id:847, japanese:'緩み', reading:'ゆるみ', indonesian:'KENDUR', category:'第３章', chapter:'第３章'},
+  {id:848, japanese:'道路形状', reading:'どうろけいじょう', indonesian:'BENTUK JALAN', category:'第３章', chapter:'第３章'},
+  {id:849, japanese:'疑ってみる', reading:'うたがってみる', indonesian:'MERAGUKAN', category:'第３章', chapter:'第３章'},
+  {id:850, japanese:'特徴', reading:'とくちょう', indonesian:'KARAKTERISTIK', category:'第３章', chapter:'第３章'},
+  {id:851, japanese:'さらにわかりにくい', reading:'さらにわかりにくい', indonesian:'SEMAKIN SULIT DIPAHAMI', category:'第３章', chapter:'第３章'},
+  {id:852, japanese:'判断', reading:'はんだん', indonesian:'KEPUTUSAN', category:'第３章', chapter:'第３章'},
+  {id:853, japanese:'積載', reading:'せきさい', indonesian:'MEMUAT', category:'第３章', chapter:'第３章'},
+  {id:854, japanese:'許可', reading:'きょか', indonesian:'IJIN', category:'第３章', chapter:'第３章'},
+  {id:855, japanese:'掲示', reading:'けいじ', indonesian:'PAPAN PENGUMUMAN', category:'第３章', chapter:'第３章'},
+  {id:856, japanese:'悪影響を及ぼす', reading:'あくえいきょうをおよぼす', indonesian:'EFEK YANG MERUGIKAN', category:'第３章', chapter:'第３章'},
+  {id:857, japanese:'制動距離', reading:'せいどうきょり', indonesian:'JARAK PENGEREMAN', category:'第３章', chapter:'第３章'},
+  {id:858, japanese:'自動車検査証', reading:'じどうしゃけんさしょう', indonesian:'SERTIFIKAT PEMERIKSAAN KENDARAAN', category:'第３章', chapter:'第３章'},
+  {id:859, japanese:'測定', reading:'そくてい', indonesian:'PENGUKURAN', category:'第３章', chapter:'第３章'},
+  {id:860, japanese:'措置', reading:'そち', indonesian:'TINDAKAN (PENCEGAHAN)', category:'第３章', chapter:'第３章'},
+  {id:861, japanese:'再発防止', reading:'さいはつぼうし', indonesian:'PENCEGAHAN AGAR TIDAK TERULANG LAGI', category:'第３章', chapter:'第３章'},
+  {id:862, japanese:'勧告', reading:'かんこく', indonesian:'REKOMENDASI', category:'第３章', chapter:'第３章'},
+  {id:863, japanese:'処分', reading:'しょぶん', indonesian:'TINDAKAN HUKUMAN', category:'第３章', chapter:'第３章'},
+  {id:864, japanese:'休憩', reading:'きゅうけい', indonesian:'ISTIRAHAT', category:'第３章', chapter:'第３章'},
+  {id:865, japanese:'活用', reading:'かつよう', indonesian:'MEMANFAATKAN', category:'第３章', chapter:'第３章'},
+  {id:866, japanese:'危険予知', reading:'きけんよち', indonesian:'MARGIN RESIKO', category:'第３章', chapter:'第３章'},
+  {id:867, japanese:'事故処理', reading:'じこしょり', indonesian:'PENANGANAN KECELAKAAN', category:'第３章', chapter:'第３章'},
+  {id:868, japanese:'円滑', reading:'えんかつ', indonesian:'LANCAR', category:'第３章', chapter:'第３章'},
+  {id:869, japanese:'指導', reading:'しどう', indonesian:'PANDUAN', category:'第３章', chapter:'第３章'},
+  {id:870, japanese:'通過', reading:'つうか', indonesian:'MELEWATI', category:'第３章', chapter:'第３章'},
+  {id:871, japanese:'監視', reading:'かんし', indonesian:'PENGAWASAN', category:'第３章', chapter:'第３章'},
+  {id:872, japanese:'追突事故', reading:'ついとつじこ', indonesian:'TABRAKAN DARI BELAKANG', category:'第３章', chapter:'第３章'},
+  {id:873, japanese:'傷', reading:'きず', indonesian:'CEDERA (LUKA)', category:'第３章', chapter:'第３章'},
+  {id:874, japanese:'比例', reading:'ひれい', indonesian:'PROPORSIONAL', category:'第３章', chapter:'第３章'},
+  {id:875, japanese:'遠心力', reading:'えんしんりょく', indonesian:'GAYA SENTRIFUGAL', category:'第３章', chapter:'第３章'},
+  {id:876, japanese:'半径', reading:'はんけい', indonesian:'RADIUS', category:'第３章', chapter:'第３章'},
+  {id:877, japanese:'途中', reading:'とちゅう', indonesian:'DI TENGAH-TENGAH', category:'第３章', chapter:'第３章'},
+  {id:878, japanese:'凸凹', reading:'でこぼこ', indonesian:'TIDAK RATA', category:'第３章', chapter:'第３章'},
+  {id:879, japanese:'段差', reading:'だんさ', indonesian:'KETINGGIAN BERBEDA', category:'第３章', chapter:'第３章'},
+  {id:880, japanese:'横転', reading:'おうてん', indonesian:'TERGULING', category:'第３章', chapter:'第３章'},
+  {id:881, japanese:'対向車線', reading:'たいこうしゃせん', indonesian:'JALUR LAWAN ARAH', category:'第３章', chapter:'第３章'},
+  {id:882, japanese:'作用', reading:'さよう', indonesian:'TINDAKAN', category:'第３章', chapter:'第３章'},
+  {id:883, japanese:'慣性', reading:'かんせい', indonesian:'KELEMBAMAN', category:'第３章', chapter:'第３章'},
+  {id:884, japanese:'加速', reading:'かそく', indonesian:'AKSELERASI (MENAMBAH KECEPATAN)', category:'第３章', chapter:'第３章'},
+  {id:885, japanese:'停止', reading:'ていし', indonesian:'BERHENTI', category:'第３章', chapter:'第３章'},
+  {id:886, japanese:'慣性力', reading:'かんせいりょく', indonesian:'KELEMBAMAN', category:'第３章', chapter:'第３章'},
+  {id:887, japanese:'下り坂', reading:'くだりざか', indonesian:'MENURUNI TANJAKAN', category:'第３章', chapter:'第３章'},
+  {id:888, japanese:'抑える', reading:'おさえる', indonesian:'MENAHAN', category:'第３章', chapter:'第３章'},
+  {id:889, japanese:'変わり目', reading:'かわりめ', indonesian:'PERUBAHAN', category:'第３章', chapter:'第３章'},
+  {id:890, japanese:'基づいて', reading:'もとづいて', indonesian:'BERDASARKAN', category:'第３章', chapter:'第３章'},
+  {id:891, japanese:'くぼみ', reading:'くぼみ', indonesian:'BERONGGA', category:'第３章', chapter:'第３章'},
+  {id:892, japanese:'取り締まり', reading:'とりしまり', indonesian:'PIMPINAN PERUSAHAAN', category:'第３章', chapter:'第３章'},
+  {id:893, japanese:'違反', reading:'いはん', indonesian:'PELANGGARAN', category:'第３章', chapter:'第３章'},
+  {id:894, japanese:'規則', reading:'きそく', indonesian:'PERATURAN', category:'第３章', chapter:'第３章'},
+  {id:895, japanese:'労働災害', reading:'ろうどうさいがい', indonesian:'KECELAKAAN KERJA', category:'第３章', chapter:'第３章'},
+  {id:896, japanese:'腰', reading:'こし', indonesian:'PINGGANG', category:'第３章', chapter:'第３章'},
+  {id:897, japanese:'包装', reading:'ほうそう', indonesian:'PENGEMASAN', category:'第３章', chapter:'第３章'},
+  {id:898, japanese:'地面', reading:'じめん', indonesian:'TANAH', category:'第３章', chapter:'第３章'},
+  {id:899, japanese:'安全帯', reading:'あんぜんたい', indonesian:'SABUK PENGAMAN', category:'第３章', chapter:'第３章'},
+  {id:900, japanese:'防護帽', reading:'ほごぼう', indonesian:'TOPI PELINDUNG (HELM)', category:'第３章', chapter:'第３章'},
+  {id:901, japanese:'かぶる', reading:'かぶる', indonesian:'MEMAKAI', category:'第３章', chapter:'第３章'},
+  {id:902, japanese:'荷台', reading:'にだい', indonesian:'BAK MUATAN', category:'第３章', chapter:'第３章'},
+  {id:903, japanese:'外側', reading:'そとがわ', indonesian:'DI LUAR', category:'第３章', chapter:'第３章'},
+  {id:904, japanese:'転落', reading:'てんらく', indonesian:'JATUH', category:'第３章', chapter:'第３章'},
+  {id:905, japanese:'滑りにくい', reading:'すべりにくい', indonesian:'TIDAK MUDAH SELIP', category:'第３章', chapter:'第３章'},
+  {id:906, japanese:'曲がりやすい', reading:'まがりやすい', indonesian:'MUDAH BELOK (MUDAH BENGKOK)', category:'第３章', chapter:'第３章'},
+  {id:907, japanese:'足元', reading:'あしもと', indonesian:'KAKI', category:'第３章', chapter:'第３章'},
+  {id:908, japanese:'昇降設備', reading:'しょうこうせつび', indonesian:'PERALATAN MENGANGKAT', category:'第３章', chapter:'第３章'},
+  {id:909, japanese:'飛び乗り', reading:'とびのり', indonesian:'MELOMPAT NAIK', category:'第３章', chapter:'第３章'},
+  {id:910, japanese:'飛び降り', reading:'とびおり', indonesian:'MELOMPAT TURUN', category:'第３章', chapter:'第３章'},
+  {id:911, japanese:'前かがみ', reading:'まえかがみ', indonesian:'CONDONG KE DEPAN', category:'第３章', chapter:'第３章'},
+  {id:912, japanese:'無理な姿勢', reading:'むりなしせい', indonesian:'POSTUR TUBUH YANG SULIT', category:'第３章', chapter:'第３章'},
+  {id:913, japanese:'着用', reading:'ちゃくよう', indonesian:'MEMAKAI', category:'第３章', chapter:'第３章'},
+  {id:914, japanese:'側面', reading:'そくめん', indonesian:'SISI', category:'第３章', chapter:'第３章'},
+  {id:915, japanese:'構造上', reading:'こうぞうじょう', indonesian:'STRUKTUR (RANGKAIAN)', category:'第３章', chapter:'第３章'},
+  {id:916, japanese:'開放', reading:'かかいほう', indonesian:'MEMBUKA (MELEPASKAN)', category:'第３章', chapter:'第３章'},
+  {id:917, japanese:'開閉', reading:'かいへい', indonesian:'MEMBUKA DAN MENUTUP', category:'第３章', chapter:'第３章'},
+  {id:918, japanese:'可能', reading:'かのう', indonesian:'KEMUNGKINAN', category:'第３章', chapter:'第３章'},
+  {id:919, japanese:'中間位置', reading:'ちゅうかんいち', indonesian:'DI ANTARA', category:'第３章', chapter:'第３章'},
+  {id:920, japanese:'単に', reading:'たんに', indonesian:'HANYA', category:'第３章', chapter:'第３章'},
+  {id:921, japanese:'検定', reading:'けんてい', indonesian:'SERTIFIKASI (UJIAN)', category:'第３章', chapter:'第３章'},
+  {id:922, japanese:'衝撃を吸収', reading:'しょうげきをきゅうしゅう', indonesian:'MENYERAP KEJUTAN', category:'第３章', chapter:'第３章'},
+  {id:923, japanese:'墜落時', reading:'ついらくじ', indonesian:'PADA SAAT KEJADIAN JATUH', category:'第３章', chapter:'第３章'},
+  {id:924, japanese:'保護', reading:'ほご', indonesian:'PERLINDUNGAN', category:'第３章', chapter:'第３章'},
+  {id:925, japanese:'修正', reading:'しゅうせい', indonesian:'KOREKSI', category:'第３章', chapter:'第３章'},
+  {id:926, japanese:'傾けず', reading:'かたむけず', indonesian:'TIDAK MIRING', category:'第３章', chapter:'第３章'},
+  {id:927, japanese:'覆う', reading:'おおう', indonesian:'MENUTUPI', category:'第３章', chapter:'第３章'},
+  {id:928, japanese:'ずれないよう', reading:'ずれないよう', indonesian:'JANGAN SAMPAI LEPAS', category:'第３章', chapter:'第３章'},
+  {id:929, japanese:'あご紐', reading:'あぎひも', indonesian:'TALI DAGU', category:'第３章', chapter:'第３章'},
+  {id:930, japanese:'確実に締める', reading:'かくじつにしめる', indonesian:'MEMASTIKAN TALINYA KENCANG', category:'第３章', chapter:'第３章'},
+  {id:931, japanese:'破損', reading:'はそん', indonesian:'KERUSAKAN', category:'第３章', chapter:'第３章'},
+  {id:932, japanese:'耐用年数', reading:'たいようねんすう', indonesian:'UMUR PAKAI SEBUAH BARANG', category:'第３章', chapter:'第３章'},
+  {id:933, japanese:'期限を守る', reading:'きげんをまもる', indonesian:'MEMENUHI TENGGAT WAKTU', category:'第３章', chapter:'第３章'},
+  {id:934, japanese:'設置', reading:'せっち', indonesian:'INSTALASI', category:'第３章', chapter:'第３章'},
+  {id:935, japanese:'備え付け', reading:'そなえつけ', indonesian:'MELENGKAPI', category:'第３章', chapter:'第３章'},
+  {id:936, japanese:'踏み台', reading:'ふみだい', indonesian:'PAPAN PIJAKAN', category:'第３章', chapter:'第３章'},
+  {id:937, japanese:'防止柵', reading:'ぼうしさく', indonesian:'PAGAR PENGAMAN', category:'第３章', chapter:'第３章'},
+  {id:938, japanese:'原則', reading:'げんそく', indonesian:'SECARA PRINSIP', category:'第３章', chapter:'第３章'},
+  {id:939, japanese:'乾いたロープ', reading:'かわいたろーぷ', indonesian:'TALI YANG KERING', category:'第３章', chapter:'第３章'},
+  {id:940, japanese:'お互い', reading:'おたがい', indonesian:'SALING (SATU SAMA LAIN)', category:'第３章', chapter:'第３章'},
+  {id:941, japanese:'斜め', reading:'ななめ', indonesian:'DIAGONAL', category:'第３章', chapter:'第３章'},
+  {id:942, japanese:'垂直', reading:'すいちょく', indonesian:'VERTIKAL', category:'第３章', chapter:'第３章'},
+  {id:943, japanese:'角', reading:'かど', indonesian:'SUDUT', category:'第３章', chapter:'第３章'},
+  {id:944, japanese:'直線で結ぶ', reading:'ちょくせんでむすぶ', indonesian:'HUBUNGKAN DENGAN GARIS LURUS', category:'第３章', chapter:'第３章'},
+  {id:945, japanese:'ロープを解く', reading:'ろーぷをほどく', indonesian:'MELEPASKAN IKATAN', category:'第３章', chapter:'第３章'},
+  {id:946, japanese:'当て物', reading:'あてもの', indonesian:'MENEBAK', category:'第３章', chapter:'第３章'},
+  {id:947, japanese:'片方の膝', reading:'かたほうのひざ', indonesian:'LUTUT YANG SATUNYA', category:'第３章', chapter:'第３章'},
+  {id:948, japanese:'シートのすそ', reading:'しーとのすそ', indonesian:'UJUNG TEMPAT DUDUK', category:'第３章', chapter:'第３章'},
+  {id:949, japanese:'ゴム紐', reading:'ごむひも', indonesian:'TALI KARET', category:'第３章', chapter:'第３章'},
+  {id:950, japanese:'ロープフック', reading:'ろーぷふっく', indonesian:'PENGAIT TALI', category:'第３章', chapter:'第３章'},
+  {id:951, japanese:'折り曲げて', reading:'おりまげて', indonesian:'MENEKUK', category:'第３章', chapter:'第３章'},
+  {id:952, japanese:'ルーフキャリア', reading:'るーふきゃりあ', indonesian:'PEMBAWA ATAP', category:'第３章', chapter:'第３章'},
+  {id:953, japanese:'つまづいたり', reading:'つまづいたり', indonesian:'TERSANDUNG', category:'第３章', chapter:'第３章'},
+  {id:954, japanese:'支柱', reading:'しちゅう', indonesian:'PILAR', category:'第３章', chapter:'第３章'},
+  {id:955, japanese:'握り', reading:'にぎり', indonesian:'PEGANGAN/MEMEGANG', category:'第３章', chapter:'第３章'},
+  {id:956, japanese:'ぐるりと回って', reading:'ぐるりとまわって', indonesian:'MEMUTAR', category:'第３章', chapter:'第３章'},
+  {id:957, japanese:'見通しの悪い', reading:'みとおしのわるい', indonesian:'VISIBILITAS BURUK/TIDAK TERLIHAT JELAS', category:'第３章', chapter:'第３章'},
+  {id:958, japanese:'床', reading:'ゆか', indonesian:'LANTAI', category:'第３章', chapter:'第３章'},
+  {id:959, japanese:'障害物', reading:'しょうがいぶつ', indonesian:'HAMBATAN', category:'第３章', chapter:'第３章'},
+  {id:960, japanese:'扱い', reading:'あつかい', indonesian:'PENANGANAN', category:'第３章', chapter:'第３章'},
+  {id:961, japanese:'手前', reading:'てまえ', indonesian:'DI DEPAN', category:'第３章', chapter:'第３章'},
+  {id:962, japanese:'運転位置', reading:'うんてんいち', indonesian:'POSISI MENGEMUDI', category:'第３章', chapter:'第３章'},
+  {id:963, japanese:'最も低い位置', reading:'もっともひくいいち', indonesian:'POSISI PALING RENDAH', category:'第３章', chapter:'第３章'},
+  {id:964, japanese:'特別教育', reading:'とくべつきょういく', indonesian:'PENDIDIKAN KHUSUS', category:'第３章', chapter:'第３章'},
+  {id:965, japanese:'接地面（地面に接している所）', reading:'せっちめん', indonesian:'BAGIAN BAWAH (BAGIAN YANG MENYENTUH TANAH)', category:'第３章', chapter:'第３章'},
+  {id:966, japanese:'ストッパー', reading:'すとっぱー', indonesian:'SUMBAT', category:'第３章', chapter:'第３章'},
+  {id:967, japanese:'解除', reading:'かいじょ', indonesian:'PEMBUKAAN (PELEPASAN)', category:'第３章', chapter:'第３章'},
+  {id:968, japanese:'落下', reading:'らっか', indonesian:'JATUH', category:'第３章', chapter:'第３章'},
+  {id:969, japanese:'技能講習修了証', reading:'ぎのうこうしゅうしゅうりょうしょう', indonesian:'SERTIFIKAT PELATIHAN  KETERAMPILAN', category:'第３章', chapter:'第３章'},
+  {id:970, japanese:'手すり', reading:'てすり', indonesian:'PENGANGAN UNTUK TANGAN', category:'第３章', chapter:'第３章'},
+  {id:971, japanese:'階段', reading:'かいだん', indonesian:'TANGGA', category:'第３章', chapter:'第３章'},
+  {id:972, japanese:'レバー', reading:'ればー', indonesian:'TUAS', category:'第３章', chapter:'第３章'},
+  {id:973, japanese:'着用', reading:'ちゃくよう', indonesian:'MEMAKAI', category:'第３章', chapter:'第３章'},
+  {id:974, japanese:'後退', reading:'こうたい', indonesian:'MUNDUR', category:'第３章', chapter:'第３章'},
+  {id:975, japanese:'前進', reading:'ぜんしん', indonesian:'MAJU', category:'第３章', chapter:'第３章'},
+  {id:976, japanese:'措置', reading:'そち', indonesian:'TINDAKAN', category:'第３章', chapter:'第３章'},
+  {id:977, japanese:'間隔', reading:'かんかく', indonesian:'SELANG', category:'第３章', chapter:'第３章'},
+  {id:978, japanese:'先端', reading:'さいたん', indonesian:'UJUNG', category:'第３章', chapter:'第３章'},
+  {id:979, japanese:'直接', reading:'ちょくせつ', indonesian:'SECARA LANGSUNG', category:'第３章', chapter:'第３章'},
+  {id:980, japanese:'はみ出して', reading:'はみだして', indonesian:'BERTAHAN', category:'第３章', chapter:'第３章'},
+  {id:981, japanese:'基準', reading:'きじゅん', indonesian:'STANDAR', category:'第３章', chapter:'第３章'},
+  {id:982, japanese:'市町村', reading:'しちょうそん', indonesian:'WILAYAH/DAERAH', category:'第３章', chapter:'第３章'},
+  {id:983, japanese:'発行', reading:'はっこう', indonesian:'MENCETAK (MENGELUARKAN)', category:'第３章', chapter:'第３章'},
+  {id:984, japanese:'プレート', reading:'ぷれーと', indonesian:'PELAT', category:'第３章', chapter:'第３章'},
+  {id:985, japanese:'表示', reading:'ひょうじ', indonesian:'MENAMPILKAN', category:'第３章', chapter:'第３章'},
+  {id:986, japanese:'使用許可', reading:'しようきょか', indonesian:'IJIN MENGGGUNAKAN', category:'第３章', chapter:'第３章'},
+  {id:987, japanese:'訓練', reading:'くんれん', indonesian:'PELATIHAN', category:'第４章', chapter:'第４章'},
+  {id:988, japanese:'映って', reading:'うつって', indonesian:'TERTANGKAP LAYAR', category:'第４章', chapter:'第４章'},
+  {id:989, japanese:'対向右折車', reading:'たいこう うせつしゃ', indonesian:'KENDARAAN BERBELOK KE KANAN', category:'第４章', chapter:'第４章'},
+  {id:990, japanese:'向こう側', reading:'むこうがわ', indonesian:'DI SEBERANG', category:'第４章', chapter:'第４章'},
+  {id:991, japanese:'横断してきてはねる', reading:'おうだんしてきてはねる', indonesian:'MENYEBERANG DAN MELOMPAT', category:'第４章', chapter:'第４章'},
+  {id:992, japanese:'見落としやすい', reading:'みおとしやすい', indonesian:'MUDAH TERLEWAT', category:'第４章', chapter:'第４章'},
+  {id:993, japanese:'合図', reading:'あいず', indonesian:'TANDA', category:'第４章', chapter:'第４章'},
+  {id:994, japanese:'横断', reading:'おうだん', indonesian:'MENYEBERANG', category:'第４章', chapter:'第４章'},
+  {id:995, japanese:'停止位置', reading:'ていしいち', indonesian:'POSISI BERHENTI', category:'第４章', chapter:'第４章'},
+  {id:996, japanese:'除いて', reading:'のぞいて', indonesian:'KECUALI', category:'第４章', chapter:'第４章'},
+  {id:997, japanese:'住宅街', reading:'じゅうたくがい', indonesian:'AREA PEMUKIMAN/PERUMAHAN', category:'第４章', chapter:'第４章'},
+  {id:998, japanese:'見通しの悪い', reading:'みとおしわるい', indonesian:'VISIBILITAS BURUK/TIDAK JELAS TERLIHAT', category:'第４章', chapter:'第４章'},
+  {id:999, japanese:'すれ違う', reading:'すれちがう', indonesian:'BERPAPASAN', category:'第４章', chapter:'第４章'},
+  {id:1000, japanese:'寄り過ぎる', reading:'よりすぎる', indonesian:'TERLALU DEKAT', category:'第４章', chapter:'第４章'},
+  {id:1001, japanese:'非常に', reading:'ひじょうに', indonesian:'SANGAT', category:'第４章', chapter:'第４章'},
+  {id:1002, japanese:'設置', reading:'せっち', indonesian:'INSTALASI/PEMASANGAN', category:'第４章', chapter:'第４章'},
+  {id:1003, japanese:'Ｓ字カーブ', reading:'Sじかーぶ', indonesian:'BELOKAN BERBENTUK HURUF S', category:'第４章', chapter:'第４章'},
+  {id:1004, japanese:'（ブレーキの）ききが悪くなる', reading:'ききがわるい', indonesian:'REM TIDAK PAKEM/TIDAK BAIK', category:'第４章', chapter:'第４章'},
+  {id:1005, japanese:'寄り過ぎて', reading:'よりすぎる', indonesian:'TERLALU DEKAT', category:'第４章', chapter:'第４章'},
+  {id:1006, japanese:'はみ出す', reading:'はみだす', indonesian:'KELUAR JALUR', category:'第４章', chapter:'第４章'},
+  {id:1007, japanese:'高齢者', reading:'こうれいしゃ', indonesian:'LANJUT USIA', category:'第４章', chapter:'第４章'},
+  {id:1008, japanese:'横切り', reading:'よこぎり', indonesian:'MEMOTONG (JALUR)', category:'第４章', chapter:'第４章'},
+  {id:1009, japanese:'車の脇', reading:'くるまのわき', indonesian:'SISI MOBIL', category:'第４章', chapter:'第４章'},
+  {id:1010, japanese:'右左折', reading:'みぎさせつ', indonesian:'BELOK KANAN KIRI', category:'第４章', chapter:'第４章'},
+  {id:1011, japanese:'寄りすぎ', reading:'よりすぎ', indonesian:'TERLALU DEKAT', category:'第４章', chapter:'第４章'},
+  {id:1012, japanese:'発進', reading:'はっしん', indonesian:'keberangkata', category:'第４章', chapter:'第４章'}
+];
+
+const CHAPTERS = [
+  {id:"第１章", label:"第１章 基礎知識", category:"第１章"},
+  {id:"第２章", label:"第２章 業務手順", category:"第２章"},
+  {id:"第３章", label:"第３章 積荷と安全", category:"第３章"},
+  {id:"第４章", label:"第４章 運転実技", category:"第４章"},
+];
+
+// ══════════════════════════════════════════════
+// AUDIO  (Web Speech API)
+// ══════════════════════════════════════════════
+function speak(text, lang) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utt  = new SpeechSynthesisUtterance(text);
+  utt.lang   = lang;
+  utt.rate   = 0.85;
+  window.speechSynthesis.speak(utt);
+}
+function speakJp()      { speak(document.getElementById('fc-front-jp').textContent, 'ja-JP'); }
+function speakId()      { speak(document.getElementById('fc-back-id').textContent,  'id-ID'); }
+function speakQuizJp()  { speak(document.getElementById('qp-jp').textContent,       'ja-JP'); }
+
+// ══════════════════════════════════════════════
+// STORAGE  (namespace per user)
+// ══════════════════════════════════════════════
+const STORE_USERS = 'drv_users';
+
+function loadUsers() {
+  return JSON.parse(localStorage.getItem(STORE_USERS) || '{}');
+}
+function saveUsers(u) {
+  localStorage.setItem(STORE_USERS, JSON.stringify(u));
+}
+function userKey(username) { return `drv_prog_${username}`; }
+function loadProg(username) {
+  return JSON.parse(localStorage.getItem(userKey(username)) || '{}');
+}
+function saveProg(username, prog) {
+  localStorage.setItem(userKey(username), JSON.stringify(prog));
+}
+
+// Bootstrap default admin
+(function() {
+  const u = loadUsers();
+  if (!u['admin']) {
+    u['admin'] = { password:'admin123', displayName:'管理者', isAdmin:true };
+    saveUsers(u);
+  }
+})();
+
+// ══════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════
+let currentUser = null;
+
+function showAuthTab(tab) {
+  document.getElementById('login-form').classList.toggle('d-none', tab!=='login');
+  document.getElementById('register-form').classList.toggle('d-none', tab!=='register');
+  document.querySelectorAll('#authTab .nav-link').forEach((b,i)=>{
+    b.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register'));
+  });
+}
+
+function doLogin() {
+  const u = document.getElementById('l-user').value.trim();
+  const p = document.getElementById('l-pass').value;
+  const users = loadUsers();
+  const err = document.getElementById('login-err');
+  if (users[u] && users[u].password === p) {
+    currentUser = { username:u, displayName:users[u].displayName, isAdmin:users[u].isAdmin||false };
+    openApp();
+  } else {
+    err.textContent = 'ユーザー名またはパスワードが間違っています。';
+    err.classList.remove('d-none');
+  }
+}
+
+function doRegister() {
+  const name = document.getElementById('r-name').value.trim();
+  const u    = document.getElementById('r-user').value.trim();
+  const p    = document.getElementById('r-pass').value;
+  const err  = document.getElementById('reg-err');
+  if (!name||!u||!p) { err.textContent='すべての項目を入力してください。'; err.classList.remove('d-none'); return; }
+  if (p.length < 4)  { err.textContent='パスワードは4文字以上で入力してください。'; err.classList.remove('d-none'); return; }
+  const users = loadUsers();
+  if (users[u]) { err.textContent='そのユーザー名はすでに使用されています。'; err.classList.remove('d-none'); return; }
+  users[u] = { password:p, displayName:name, isAdmin:false };
+  saveUsers(users);
+  err.classList.add('d-none');
+  document.getElementById('l-user').value = u;
+  document.getElementById('l-pass').value = '';
+  showAuthTab('login');
+  const ok = document.getElementById('login-err');
+  ok.className='alert alert-success py-2 small';
+  ok.textContent='登録しました！ログインしてください。';
+}
+
+function doLogout() {
+  currentUser = null;
+  window.speechSynthesis && window.speechSynthesis.cancel();
+  document.getElementById('sc-login').classList.add('active');
+  document.getElementById('sc-app').classList.remove('active');
+  document.getElementById('l-user').value='';
+  document.getElementById('l-pass').value='';
+}
+
+function openApp() {
+  document.getElementById('sc-login').classList.remove('active');
+  document.getElementById('sc-app').classList.add('active');
+  document.getElementById('nav-name').textContent = currentUser.displayName;
+  document.getElementById('nav-student').classList.toggle('d-none', currentUser.isAdmin);
+  document.getElementById('nav-admin').classList.toggle('d-none', !currentUser.isAdmin);
+  showPage(currentUser.isAdmin ? 'admin' : 'dashboard');
+}
+
+// ══════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('d-none'));
+  const el = document.getElementById('page-'+name);
+  if (el) el.classList.remove('d-none');
+  if (name==='dashboard')   renderDashboard();
+  if (name==='learn')       initLearn();
+  if (name==='quiz')        initQuizSetup();
+  if (name==='admin')       renderAdmin();
+  window.scrollTo(0,0);
+}
+
+// ══════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════
+function getStats(username) {
+  const prog = loadProg(username);
+  let total=0, correct=0;
+  const wordIds = new Set();
+  Object.entries(prog).forEach(([wid, data])=>{
+    total   += data.correct + data.wrong;
+    correct += data.correct;
+    if (data.correct+data.wrong>0) wordIds.add(+wid);
+  });
+  return { total, correct, wordIds, accuracy: total ? Math.round(correct/total*100*10)/10 : 0 };
+}
+
+function recordResult(username, results) {
+  const prog = loadProg(username);
+  results.forEach(r=>{
+    if (!prog[r.word_id]) prog[r.word_id] = {correct:0, wrong:0};
+    if (r.is_correct) prog[r.word_id].correct++;
+    else              prog[r.word_id].wrong++;
+  });
+  saveProg(username, prog);
+}
+
+function renderDashboard() {
+  const {total, correct, wordIds, accuracy} = getStats(currentUser.username);
+  document.getElementById('db-name').textContent  = currentUser.displayName;
+  document.getElementById('db-acc').textContent   = accuracy + '%';
+  document.getElementById('db-cor').textContent   = correct;
+  document.getElementById('db-tot').textContent   = total;
+  document.getElementById('db-words').textContent = wordIds.size + '/' + VOCAB.length;
+
+  const prog = loadProg(currentUser.username);
+  const weak = Object.entries(prog)
+    .filter(([,d])=> d.wrong > d.correct)
+    .sort((a,b)=> b[1].wrong - a[1].wrong)
+    .slice(0,5);
+
+  const list = document.getElementById('db-weak-list');
+  const card = document.getElementById('db-weak-card');
+  if (weak.length===0) {
+    card.classList.add('d-none');
+    return;
+  }
+  card.classList.remove('d-none');
+  list.innerHTML = weak.map(([wid,d])=>{
+    const w = VOCAB.find(v=>v.id===+wid);
+    if (!w) return '';
+    return `<div class="list-group-item px-4 py-3">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <span class="text-primary fw-bold small me-2">${w.chapter}</span>
+          <span class="fs-5 fw-bold me-2">${w.japanese}</span>
+          <span class="text-muted small">${w.reading}</span>
+          <div class="text-muted small mt-1">${w.indonesian}</div>
+        </div>
+        <div class="text-end">
+          <span class="badge bg-success weak-badge me-1">${d.correct}⭕</span>
+          <span class="badge bg-danger weak-badge">${d.wrong}❌</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+// FLASHCARD
+// ══════════════════════════════════════════════
+let fcWords=[], fcIdx=0, fcFlipped=false, fcChapter='all';
+
+function initLearn() {
+  const area = document.getElementById('learn-chapters');
+  area.innerHTML =
+    `<button class="btn btn-sm ${fcChapter==='all'?'btn-primary':'btn-outline-primary'}" onclick="fcSetChapter('all')">すべて</button>` +
+    CHAPTERS.map(ch=>
+      `<button class="btn btn-sm ${fcChapter===ch.id?'btn-primary':'btn-outline-secondary'}" onclick="fcSetChapter('${ch.id}')">${ch.id} ${ch.category}</button>`
+    ).join('');
+
+  fcWords = fcChapter==='all' ? [...VOCAB] : VOCAB.filter(w=>w.chapter===fcChapter);
+  if (fcIdx >= fcWords.length) fcIdx=0;
+  fcShow(fcIdx);
+}
+
+function fcSetChapter(ch) { fcChapter=ch; initLearn(); }
+
+function fcShow(i) {
+  fcFlipped=false;
+  document.getElementById('flashcard').classList.remove('is-flipped');
+  const w = fcWords[i];
+  ['fc-front-chapter','fc-back-chapter'].forEach(id=>document.getElementById(id).textContent=w.chapter);
+  ['fc-front-cat','fc-back-cat'].forEach(id=>document.getElementById(id).textContent=w.category);
+  ['fc-front-rdg','fc-back-rdg'].forEach(id=>document.getElementById(id).textContent=w.reading);
+  document.getElementById('fc-front-jp').textContent = w.japanese;
+  document.getElementById('fc-back-jp').textContent  = w.japanese;
+  document.getElementById('fc-back-id').textContent  = w.indonesian;
+  document.getElementById('fc-counter').textContent  = `${i+1} / ${fcWords.length}`;
+  document.getElementById('fc-prev').disabled = (i===0);
+  document.getElementById('fc-next').disabled = (i===fcWords.length-1);
+}
+
+function fcFlip() {
+  fcFlipped=!fcFlipped;
+  document.getElementById('flashcard').classList.toggle('is-flipped', fcFlipped);
+}
+function fcPrev() { if(fcIdx>0){fcIdx--;fcShow(fcIdx);} }
+function fcNext() { if(fcIdx<fcWords.length-1){fcIdx++;fcShow(fcIdx);} }
+function fcShuffle() { fcWords=[...fcWords].sort(()=>Math.random()-.5); fcIdx=0; fcShow(0); }
+
+document.addEventListener('keydown', e=>{
+  if (document.getElementById('page-learn').classList.contains('d-none')) return;
+  if (e.key==='ArrowRight') fcNext();
+  if (e.key==='ArrowLeft')  fcPrev();
+  if (e.key===' ')          { e.preventDefault(); fcFlip(); }
+});
+
+// ══════════════════════════════════════════════
+// QUIZ
+// ══════════════════════════════════════════════
+let quizPool=[], numQ=10, quizChapter='all';
+let qIdx=0, qScore=0, qResults=[], qAnswered=false;
+
+function initQuizSetup() {
+  const area = document.getElementById('quiz-chapters');
+  area.innerHTML =
+    `<button class="btn btn-secondary ch-btn" data-c="all" onclick="pickChapter(this,'all')">すべて</button>` +
+    CHAPTERS.map(ch=>
+      `<button class="btn btn-outline-secondary ch-btn" data-c="${ch.id}" onclick="pickChapter(this,'${ch.id}')">${ch.id}</button>`
+    ).join('');
+  area.querySelector(`[data-c="${quizChapter}"]`)?.classList.replace('btn-outline-secondary','btn-secondary');
+}
+
+function pickChapter(btn, ch) {
+  document.querySelectorAll('.ch-btn').forEach(b=>{b.classList.remove('btn-secondary');b.classList.add('btn-outline-secondary');});
+  btn.classList.replace('btn-outline-secondary','btn-secondary');
+  quizChapter = ch;
+}
+
+function pickNum(btn, n) {
+  document.querySelectorAll('.num-btn').forEach(b=>{b.classList.remove('btn-secondary');b.classList.add('btn-outline-secondary');});
+  btn.classList.replace('btn-outline-secondary','btn-secondary');
+  numQ = n;
+}
+
+function startQuiz() {
+  const pool = quizChapter==='all' ? [...VOCAB] : VOCAB.filter(w=>w.chapter===quizChapter);
+  if (pool.length < 4) { alert('この章の単語が少なすぎます。'); return; }
+  const shuffled = pool.sort(()=>Math.random()-.5);
+  const count = (!numQ||numQ>shuffled.length) ? shuffled.length : numQ;
+  quizPool = shuffled.slice(0, count);
+  qIdx=0; qScore=0; qResults=[];
+  showPage('quiz-play');
+  qpShow();
+}
+
+function qpShow() {
+  qAnswered=false;
+  const w = quizPool[qIdx];
+  document.getElementById('qp-counter').textContent  = `${qIdx+1} / ${quizPool.length}`;
+  document.getElementById('qp-score').textContent    = `${qScore}点`;
+  document.getElementById('qp-bar').style.width      = `${qIdx/quizPool.length*100}%`;
+  document.getElementById('qp-chapter').textContent  = w.chapter;
+  document.getElementById('qp-cat').textContent      = w.category;
+  document.getElementById('qp-rdg').textContent      = w.reading;
+  document.getElementById('qp-jp').textContent       = w.japanese;
+  document.getElementById('qp-feedback').classList.add('d-none');
+
+  const wrong = VOCAB.filter(v=>v.id!==w.id).sort(()=>Math.random()-.5).slice(0,3);
+  const choices = [w, ...wrong].sort(()=>Math.random()-.5);
+  const area = document.getElementById('qp-choices');
+  area.innerHTML = choices.map(c=>`
+    <div class="col-12 col-md-6">
+      <button class="btn btn-outline-secondary choice-btn w-100 py-3 text-start px-3 d-flex align-items-center justify-content-between gap-2"
+              onclick="qpAnswer(this, ${c.id===w.id}, ${JSON.stringify(w.indonesian)})">
+        <span>${c.indonesian}</span>
+        <button class="speak-btn-sm flex-shrink-0" onclick="event.stopPropagation();speak('${c.indonesian.replace(/'/g,"\\'")}','id-ID')" title="Dengar">
+          <i class="fas fa-volume-up"></i>
+        </button>
+      </button>
+    </div>`).join('');
+}
+
+function qpAnswer(btn, isOK, correctAns) {
+  if (qAnswered) return;
+  qAnswered = true;
+  qResults.push({ word_id: quizPool[qIdx].id, is_correct: isOK });
+  document.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);
+  if (isOK) {
+    btn.classList.replace('btn-outline-secondary','btn-success');
+    qScore++;
+    document.getElementById('qp-fb-msg').innerHTML = '<span class="text-success"><i class="fas fa-check-circle me-2"></i>正解！/ Benar!</span>';
+  } else {
+    btn.classList.replace('btn-outline-secondary','btn-danger');
+    document.querySelectorAll('.choice-btn').forEach(b=>{
+      if (b.querySelector('span')?.textContent.trim()===correctAns) {
+        b.classList.replace('btn-outline-secondary','btn-success');
+      }
+    });
+    document.getElementById('qp-fb-msg').innerHTML = '<span class="text-danger"><i class="fas fa-times-circle me-2"></i>不正解 / Salah</span>';
+  }
+  document.getElementById('qp-fb-ans').textContent = `正解: ${correctAns}`;
+  document.getElementById('qp-feedback').classList.remove('d-none');
+}
+
+function qpNext() {
+  qIdx++;
+  if (qIdx < quizPool.length) {
+    qpShow();
+  } else {
+    recordResult(currentUser.username, qResults);
+    showPage('quiz-result');
+    qrRender();
+  }
+}
+
+function qrRender() {
+  const pct = Math.round(qScore/quizPool.length*100);
+  document.getElementById('qr-score').textContent = `${qScore} / ${quizPool.length}`;
+  document.getElementById('qr-pct').textContent   = `正答率 ${pct}%`;
+  let icon,title;
+  if(pct>=90){icon='🏆';title='素晴らしい！/ Luar biasa!';}
+  else if(pct>=70){icon='⭐';title='よくできました！/ Bagus!';}
+  else if(pct>=50){icon='📚';title='もう少し！/ Hampir!';}
+  else{icon='💪';title='練習しましょう！/ Terus berlatih!';}
+  document.getElementById('qr-icon').textContent  = icon;
+  document.getElementById('qr-title').textContent = title;
+  const wrong = qResults.filter(r=>!r.is_correct);
+  const det = document.getElementById('qr-details');
+  if (!wrong.length) {
+    det.innerHTML='<p class="text-success mb-0"><i class="fas fa-trophy me-2"></i>全問正解！完璧です！</p>';
+  } else {
+    det.innerHTML = wrong.map(r=>{
+      const w=VOCAB.find(v=>v.id===r.word_id);
+      return `<div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+        <span class="badge bg-danger">❌</span>
+        <span class="badge bg-primary">${w.chapter}</span>
+        <strong>${w.japanese}</strong>
+        <span class="text-muted small">${w.reading}</span>
+        <span class="ms-auto text-muted small">${w.indonesian}</span>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ══════════════════════════════════════════════
+// ADMIN
+// ══════════════════════════════════════════════
+function renderAdmin() {
+  const users = loadUsers();
+  const students = Object.entries(users).filter(([,v])=>!v.isAdmin);
+  document.getElementById('adm-students').textContent = students.length;
+
+  let totalAll=0, correctAll=0;
+  const tbody = document.getElementById('adm-tbody');
+  tbody.innerHTML = students.map(([uname, udata])=>{
+    const {total,correct,accuracy} = getStats(uname);
+    totalAll+=total; correctAll+=correct;
+    const barColor = accuracy>=80?'bg-success':accuracy>=50?'bg-warning':'bg-danger';
+    return `<tr>
+      <td class="fw-semibold">${udata.displayName}</td>
+      <td class="text-muted small">${uname}</td>
+      <td class="text-center">${total}</td>
+      <td class="text-center text-success">${correct}</td>
+      <td class="text-center">
+        ${total>0?`<div class="d-flex align-items-center gap-2 justify-content-center">
+          <div class="progress flex-grow-1" style="height:6px;min-width:50px">
+            <div class="progress-bar ${barColor}" style="width:${accuracy}%"></div>
+          </div>
+          <span class="small fw-semibold">${accuracy}%</span>
+        </div>`:'—'}
+      </td>
+      <td><button class="btn btn-sm btn-outline-primary" onclick="showStudentDetail('${uname}')">
+        <i class="fas fa-chart-line me-1"></i>詳細
+      </button></td>
+    </tr>`;
+  }).join('');
+  if (!students.length) tbody.innerHTML='<tr><td colspan="6" class="text-center text-muted py-4">まだ学生が登録されていません。</td></tr>';
+
+  document.getElementById('adm-total').textContent = totalAll;
+  document.getElementById('adm-avg').textContent   = students.length ? Math.round(correctAll/Math.max(totalAll,1)*100)+'%' : '—';
+
+  // Hard words
+  const wordDiff = VOCAB.map(w=>{
+    let c=0,t=0;
+    students.forEach(([uname])=>{
+      const prog=loadProg(uname);
+      if(prog[w.id]){c+=prog[w.id].correct;t+=prog[w.id].correct+prog[w.id].wrong;}
+    });
+    return {word:w,correct:c,total:t,accuracy:t?Math.round(c/t*100):null};
+  }).filter(x=>x.total>0).sort((a,b)=>a.accuracy-b.accuracy).slice(0,10);
+
+  document.getElementById('adm-hard-words').innerHTML = wordDiff.map(x=>`
+    <div class="list-group-item px-4 py-3">
+      <div class="d-flex align-items-center gap-3 flex-wrap">
+        <div class="flex-grow-1">
+          <span class="badge bg-primary me-1">${x.word.chapter}</span>
+          <span class="fs-5 fw-bold me-2">${x.word.japanese}</span>
+          <span class="text-muted small">${x.word.reading}</span>
+          <div class="text-muted small mt-1">${x.word.indonesian}</div>
+        </div>
+        <div class="text-end">
+          <div class="fw-bold ${x.accuracy>=70?'text-success':x.accuracy>=40?'text-warning':'text-danger'}">${x.accuracy}%</div>
+          <div class="text-muted small">${x.correct}/${x.total}回</div>
+        </div>
+      </div>
+    </div>`).join('') || '<div class="list-group-item text-muted text-center py-4">データがありません。</div>';
+}
+
+function showStudentDetail(uname) {
+  const users = loadUsers();
+  const udata = users[uname];
+  const prog  = loadProg(uname);
+  document.getElementById('as-name').textContent = udata.displayName;
+
+  const wordProgress = VOCAB.map(w=>{
+    const d = prog[w.id];
+    if (!d || d.correct+d.wrong===0) return null;
+    return {word:w, correct:d.correct, wrong:d.wrong, total:d.correct+d.wrong,
+            accuracy:Math.round(d.correct/(d.correct+d.wrong)*100)};
+  }).filter(Boolean).sort((a,b)=>a.accuracy-b.accuracy);
+
+  const totA = wordProgress.reduce((s,x)=>s+x.total,0);
+  const totC = wordProgress.reduce((s,x)=>s+x.correct,0);
+  document.getElementById('as-acc').textContent = totA ? Math.round(totC/totA*100)+'%' : '0%';
+  document.getElementById('as-cor').textContent = totC;
+  document.getElementById('as-tot').textContent = totA;
+  document.getElementById('as-wds').textContent = wordProgress.length;
+
+  document.getElementById('as-tbody').innerHTML = wordProgress.map(x=>{
+    const bg = x.accuracy>=80?'bg-success':x.accuracy>=50?'bg-warning text-dark':'bg-danger';
+    return `<tr>
+      <td class="fw-bold fs-5">${x.word.japanese}</td>
+      <td class="text-muted small">${x.word.reading}</td>
+      <td class="small">${x.word.indonesian}</td>
+      <td><span class="badge bg-primary">${x.word.chapter}</span></td>
+      <td class="text-center text-success fw-semibold">${x.correct}</td>
+      <td class="text-center text-danger fw-semibold">${x.wrong}</td>
+      <td class="text-center"><span class="badge fs-6 ${bg}">${x.accuracy}%</span></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">まだ記録がありません。</td></tr>';
+
+  showPage('admin-student');
+}
+</script>
+</body>
+</html>
